@@ -1,0 +1,32 @@
+sort=-time
+layer=top
+anchor=top-right
+width=300
+margin=12
+height=250
+border-size=4
+border-radius=8
+padding=20
+icons=1
+icon-location=left
+markup=1
+max-icon-size=64
+default-timeout=5000
+ignore-timeout=1
+font=JetBrainsMono Nerd Font 10
+text-alignment=center
+max-visible=5
+
+[urgency=normal]
+background-color=#101112
+text-color=#bad1b2
+border-color=#665C54
+
+[urgency=high]
+background-color=#101112
+text-color=#bad1b2
+border-color=#665C54
+
+# Modo "não perturbe": ativado por SUPER,k e durante o bloqueio (lock.sh).
+[mode=do-not-disturb]
+invisible=1

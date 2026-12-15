@@ -1,0 +1,320 @@
+#!/usr/bin/env python3
+"""wal-telegram — temas do Telegram Desktop a partir da paleta do pywal.
+
+Versão própria do wal-telegram (https://github.com/guillaumeboehm/wal-telegram),
+pensada para Wayland (Niri/wlroots):
+
+  * lê a paleta do pywal (colors.json/colors.sh/colors) ou de um arquivo sh;
+  * descobre a largura da tela via niri-msg-probe, wlr-randr ou xrandr;
+  * gera o fundo com ImageMagick (cor sólida, imagem do wallpaper ou --background);
+  * empacota o .tdesktop-theme com o zipfile do Python (não precisa do comando zip).
+
+Uso:
+  wal-telegram [--wal | --palette ARQUIVO] [--tiled]
+               [--background IMAGEM] [--destination DIR]
+               [--gaussian-blur [RxS]] [--restart] [-v]
+
+Importe o arquivo gerado em Telegram → Configurações → Configurações de chat →
+Escolher do arquivo (~/.cache/wal-telegram/wal.tdesktop-theme).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+APP = "wal-telegram"
+HOME = Path.home()
+XDG_CACHE = Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache")
+WAL_DIR = XDG_CACHE / "wal"
+DEFAULT_DEST = XDG_CACHE / "wal-telegram"
+SCRIPT_DIR = Path(__file__).resolve().parent
+CONSTANTS_FILE = SCRIPT_DIR / "colors.wt-constants"
+
+DIVISIONS = range(10, 100, 10)
+ALPHAS = tuple(f"{value:02x}" for value in range(0, 256, 17))
+HEX_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
+ASSIGN_RE = re.compile(
+    r"^\s*(?:export\s+)?(color(?:1[0-5]|[0-9]))\s*=\s*[\"']?(#[0-9a-fA-F]{6})[\"']?",
+    re.MULTILINE,
+)
+BLUR_RE = re.compile(r"^\d+(?:\.\d+)?x\d+(?:\.\d+)?$")
+
+
+def log(message: str) -> None:
+    print(f"{APP}: {message}")
+
+
+def warn(message: str) -> None:
+    print(f"{APP}: aviso: {message}", file=sys.stderr)
+
+
+def die(message: str, code: int = 1) -> "NoReturn":  # type: ignore[name-defined]
+    print(f"{APP}: erro: {message}", file=sys.stderr)
+    raise SystemExit(code)
+
+
+# ---------------------------------------------------------------------------
+# Paleta
+# ---------------------------------------------------------------------------
+
+
+def colors_from_mapping(mapping: dict) -> dict[str, str]:
+    colors: dict[str, str] = {}
+    for key, value in mapping.items():
+        match = re.fullmatch(r"color(\d{1,2})", str(key))
+        if match and HEX_RE.match(str(value).strip()):
+            colors[f"color{int(match.group(1))}"] = str(value).strip().lower()
+    return colors
+
+
+def read_palette(path: Path) -> dict[str, str]:
+    """Lê color0..color15 de um .json ou de um arquivo sh/chave=valor."""
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError as error:
+        die(f"não consegui ler '{path}': {error}")
+
+    stripped = text.lstrip()
+    if path.suffix.lower() == ".json" or stripped.startswith("{"):
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as error:
+            die(f"'{path}' não é um JSON válido: {error}")
+        if not isinstance(data, dict):
+            die(f"'{path}' não contém um objeto de cores")
+        nested = data.get("colors")
+        colors = colors_from_mapping(nested if isinstance(nested, dict) else data)
+        if colors:
+            return colors
+
+    colors = {name: value.lower() for name, value in ASSIGN_RE.findall(text)}
+    if colors:
+        return colors
+
+    # Formato do arquivo ~/.cache/wal/colors: um hex por linha.
+    lines = [
+        line.strip().lower()
+        for line in text.splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    ]
+    hex_lines = [line for line in lines if HEX_RE.match(line)]
+    if len(hex_lines) >= 16:
+        return {f"color{index}": value for index, value in enumerate(hex_lines[:16])}
+
+    die(f"nenhuma cor color0..color15 encontrada em '{path}'")
+
+
+def load_wal_palette() -> dict[str, str]:
+    if not WAL_DIR.is_dir():
+        die("o pywal ainda não foi executado (rode 'wal -i <imagem>' antes)")
+
+    errors: list[str] = []
+    for name in ("colors.json", "colors.sh", "colors"):
+        candidate = WAL_DIR / name
+        if not candidate.is_file():
+            continue
+        try:
+            colors = read_palette(candidate)
+        except SystemExit as error:  # read_palette já explicou o problema
+            errors.append(f"{name}: status {error.code}")
+            continue
+        if colors:
+            return colors
+
+    detail = f" ({'; '.join(errors)})" if errors else ""
+    die(f"sem paleta em {WAL_DIR}{detail}")
+
+
+def complete_palette(colors: dict[str, str]) -> dict[str, str]:
+    """Valida as 8 cores básicas e completa color8..color15 a partir de 0..7."""
+    missing = [f"color{index}" for index in range(8) if f"color{index}" not in colors]
+    if missing:
+        die(f"paleta incompleta, faltam: {', '.join(missing)}")
+
+    completed = {f"color{index}": colors[f"color{index}"] for index in range(8)}
+    for index in range(8, 16):
+        completed[f"color{index}"] = colors.get(
+            f"color{index}", completed[f"color{index - 8}"]
+        )
+    return completed
+
+
+# ---------------------------------------------------------------------------
+# Tema
+# ---------------------------------------------------------------------------
+
+
+def shade(color: str, percent: int, lighter: bool) -> str:
+    rgb = [int(color[index : index + 2], 16) for index in (1, 3, 5)]
+
+    def adjust(channel: int) -> int:
+        delta = channel * percent // 100
+        return min(255, channel + delta) if lighter else max(0, channel - delta)
+
+    return "#" + "".join(f"{adjust(channel):02x}" for channel in rgb)
+
+
+def build_theme(colors: dict[str, str]) -> str:
+    if not CONSTANTS_FILE.is_file():
+        die(f"arquivo de constantes não encontrado: {CONSTANTS_FILE}")
+
+    lines = [
+        "// Gerado por wal-telegram a partir da paleta atual.",
+        "// Cores base e variantes (claras/escuras e com alfa).",
+        "",
+    ]
+    for index in range(16):
+        base = colors[f"color{index}"]
+        lines.append(f"color{index}: {base};")
+        lines.append("// Variantes mais claras e mais escuras.")
+        for division in DIVISIONS:
+            lines.append(f"colorLighter{index}_{division}: {shade(base, division, True)};")
+            lines.append(f"colorDarker{index}_{division}: {shade(base, division, False)};")
+        lines.append("// Variantes com alfa.")
+        for alpha in ALPHAS:
+            lines.append(f"colorAlpha{index}_{alpha}: {base}{alpha};")
+        lines.append("")
+
+    constants = CONSTANTS_FILE.read_text(encoding="utf-8", errors="replace")
+    return "\n".join(lines) + "\n" + constants
+
+
+def verify_theme(theme: str) -> list[tuple[str, str]]:
+    """Confere se toda variável referenciada pelo tema foi definida."""
+    keys = set(re.findall(r"^\s*([A-Za-z][A-Za-z0-9_]*)\s*:", theme, re.MULTILINE))
+    undefined: list[tuple[str, str]] = []
+
+    for raw_line in theme.splitlines():
+        line = raw_line.split("//", 1)[0].strip()
+        match = re.match(r"^([A-Za-z][A-Za-z0-9_]*)\s*:\s*([^;]+);", line)
+        if not match:
+            continue
+        key, value = match.group(1), match.group(2).strip()
+        if value.startswith("#"):
+            continue
+        for token in re.split(r"[\s,]+", value):
+            if token and token not in keys:
+                undefined.append((key, token))
+    return undefined
+
+
+# ---------------------------------------------------------------------------
+# Imagem / tela
+# ---------------------------------------------------------------------------
+
+
+def find_magick() -> str:
+    for candidate in ("magick", "convert"):
+        executable = shutil.which(candidate)
+        if executable:
+            return executable
+    die("ImageMagick não encontrado (instale o pacote 'ImageMagick')")
+
+
+def screen_width() -> int:
+    """Descobre a largura da tela (pixels).
+
+    Ordem:
+      1) variável de ambiente SCREEN_WIDTH (escape hatch);
+      2) niri msg --json outputs (Niri);
+      3) wlr-randr (wlroots, fallback);
+      4) xrandr (X11, fallback);
+      5) 0 (o chamador decide o default).
+    """
+    # 1) Override explícito.
+    env = os.environ.get("SCREEN_WIDTH", "").strip()
+    if env.isdigit() and int(env) > 0:
+        return int(env)
+
+    # 2) Niri
+    niri = shutil.which("niri")
+    if niri:
+        try:
+            p = subprocess.run(
+                    [niri, "msg", "--json", "outputs"],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                    timeout=2,
+            )
+            if p.returncode == 0 and p.stdout:
+                data = json.loads(p.stdout)
+                outputs = data if isinstance(data, list) else list((data or {}).values())
+                widths = []
+                for o in outputs:
+                    if not isinstance(o, dict):
+                        continue
+                    logical = o.get("logical") or {}
+                    w = logical.get("width") or o.get("logical_width")
+                    if not w:
+                        modes = o.get("modes") or []
+                        cur = next((m for m in modes if m.get("is_current")), (modes[0] if modes else None))
+                        if isinstance(cur, dict):
+                            w = cur.get("width") or 0
+                    if isinstance(w, (int, float)) and w > 0:
+                        widths.append(int(w))
+                if widths:
+                    return int(max(widths))
+        except Exception:
+            pass
+
+    # 3) wlroots: wlr-randr
+    wlr = shutil.which("wlr-randr")
+    if wlr:
+        try:
+            p = subprocess.run(
+                    [wlr],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                    timeout=2,
+            )
+            if p.returncode == 0 and p.stdout:
+                widths = []
+                for line in p.stdout.splitlines():
+                    # linhas de modo: "  1366x768 px, 60.059999 Hz ..."
+                    m2 = re.match(r"\s+(\d+)x(\d+)\s+px", line)
+                    if m2:
+                        widths.append(int(m2.group(1)))
+                if widths:
+                    return max(widths)
+        except Exception:
+            pass
+
+    # 4) X11: xrandr
+    xrandr = shutil.which("xrandr")
+    if xrandr:
+        try:
+            p = subprocess.run(
+                    [xrandr, "--query"],
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.DEVNULL,
+                    text=True,
+                    timeout=2,
+            )
+            if p.returncode == 0 and p.stdout:
+                for line in p.stdout.splitlines():
+                    m3 = re.search(r"current\s+(\d+)\s+x\s+(\d+)", line)
+                    if m3:
+                        return int(m3.group(1))
+        except Exception:
+            pass
+
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        raise SystemExit(main(sys.argv[1:]))
+    except BrokenPipeError:
+        raise SystemExit(0)

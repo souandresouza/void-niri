@@ -1,0 +1,136 @@
+/* Rofi — configuração principal. As cores vêm de colors.rasi, gerado a
+ * partir do wallpaper atual por ~/.config/scripts/colors/rofi-colors.sh. */
+
+configuration {
+    modi: "drun,run,window,emoji";
+    show-icons: true;
+    icon-theme: "Papirus";
+    font: "JetBrainsMono Nerd Font 11";
+    matching: "fuzzy";
+    sort: false;
+    display-drun: "Apps";
+    display-run: "Comandos";
+    display-window: "Janelas";
+    display-emoji: "Emojis";
+    drun-display-format: "{name}";
+    kb-delete-entry: "";
+}
+
+@theme "~/.config/rofi/colors.rasi"
+
+* {
+    background-color: transparent;
+    text-color: @fg;
+    border-color: @border;
+    font: "JetBrainsMono Nerd Font 11";
+}
+
+window {
+    background-color: @bg;
+    border: 2px;
+    border-color: @border;
+    border-radius: 14px;
+    width: 620px;
+    padding: 12px;
+}
+
+mainbox {
+    background-color: transparent;
+    padding: 0;
+    spacing: 8px;
+    children: [ inputbar, listview ];
+}
+
+inputbar {
+    background-color: @surface;
+    border-radius: 9px;
+    padding: 9px 12px;
+    spacing: 8px;
+    children: [ prompt, entry ];
+}
+
+prompt {
+    text-color: @accent-alt;
+    padding: 0 4px 0 0;
+}
+
+entry {
+    text-color: @fg;
+    placeholder: "Buscar…";
+    placeholder-color: @dim;
+}
+
+listview {
+    background-color: transparent;
+    lines: 10;
+    columns: 1;
+    spacing: 3px;
+    padding: 0;
+    scrollbar: false;
+    fixed-height: false;
+}
+
+element {
+    background-color: transparent;
+    padding: 8px 10px;
+    spacing: 10px;
+    border-radius: 8px;
+}
+
+element-icon {
+    size: 1.15em;
+    vertical-align: 0.5;
+}
+
+element-text {
+    vertical-align: 0.5;
+    text-color: inherit;
+}
+
+element normal.normal {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element alternate.normal {
+    background-color: transparent;
+    text-color: @fg;
+}
+
+element selected.normal {
+    background-color: @selected-bg;
+    text-color: @selected-fg;
+}
+
+element-text selected.normal {
+    text-color: @selected-fg;
+}
+
+mode-switcher {
+    background-color: @surface;
+    padding: 5px;
+    spacing: 5px;
+    border-radius: 9px;
+}
+
+button {
+    background-color: transparent;
+    text-color: @dim;
+    padding: 6px 10px;
+    border-radius: 7px;
+}
+
+button selected {
+    background-color: @selected-bg;
+    text-color: @selected-fg;
+}
+
+message {
+    background-color: @surface;
+    border-radius: 8px;
+    padding: 10px;
+}
+
+textbox {
+    text-color: @fg;
+}

@@ -1,0 +1,9 @@
+# xdg-desktop-portal-wlr — configuração do ScreenCast (gravação de tela).
+#
+# Restringe o seletor de fonte a monitores. Sem isso o portal também oferece
+# "Window: <título>" e, ao gravar uma janela, o vídeo sai maior que a janela,
+# com ela centralizada e bordas pretas ao redor. Com o filtro, a gravação é
+# sempre do monitor inteiro.
+[screencast]
+chooser_type=dmenu
+chooser_cmd=$HOME/.config/scripts/record-chooser.sh

@@ -1,0 +1,6 @@
+*.log
+*.pacsave
+*.pacnew
+.DS_Store
+.idea/
+.vscode/

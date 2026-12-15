@@ -1,0 +1,21 @@
+# ~/.config/swaylock/config
+# Config do swaylock puro (swaylock 1.8.x). As cores são reescritas por
+# ~/.config/scripts/colors/swaylock-colors.sh a partir da paleta do pywal.
+# Não use opções de swaylock-effects (screenshots, blur, clock): o pacote do
+# Void é o swaylock original.
+
+color=0b090f
+font=JetBrainsMono Nerd Font
+font-size=24
+
+key-hl-color=729665
+bs-hl-color=665C54FF
+ring-color=665C54D9
+ring-clear-color=729665D9
+ring-caps-lock-color=6F665BD9
+ring-ver-color=6F665BD9
+ring-wrong-color=665C54D9
+line-color=729665
+inside-color=00000000
+text-color=bad1b2
+separator-color=00000000

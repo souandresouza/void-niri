@@ -1,0 +1,158 @@
+// ~/.config/waybar/config.jsonc
+// Barra para o Niri (Wayland).
+{
+    "layer": "top",
+    "position": "top",
+    "height": 34,
+    "spacing": 6,
+    "margin-top": 6,
+    "margin-left": 8,
+    "margin-right": 8,
+    "reload_style_on_change": true,
+
+    "modules-left": [
+        "niri/workspaces",
+        "niri/window"
+    ],
+    "modules-center": [
+        "clock"
+    ],
+    "modules-right": [
+        "tray",
+        "bluetooth",
+        "network",
+        "pulseaudio",
+        "backlight",
+        "battery",
+        "idle_inhibitor",
+        "custom/recorder",
+        "custom/recordertime"
+    ],
+
+    "niri/workspaces": {
+        "format": "{index}",
+        "on-click": "activate"
+    },
+
+    "niri/window": {
+        "format": "{title}",
+        "max-length": 70,
+        "separate-outputs": true
+    },
+
+    // Cores do calendário geradas por ~/.config/scripts/colors/waybar-colors.sh
+    // a partir da paleta do wallpaper. Os hex abaixo são apenas o fallback.
+    "clock": {
+        "locale": "pt_BR.UTF-8",
+        "format": "{:L%H:%M:%S  %d %b %Y}",
+        "format-alt": "{:L%A, %d %B %Y}",
+        "interval": 1,
+        "tooltip-format": "<big>{:L%Y}</big>\n<tt><small>{calendar}</small></tt>",
+        "calendar": {
+            "mode": "month",
+            "mode-mon-col": 3,
+            "weeks-pos": "right",
+            "on-scroll": 1,
+            "format": {
+                "months":   "<span color='#4FCEB3'><b>{}</b></span>",
+                "days":     "<span color='#b0cdea'>{}</span>",
+                "weeks":    "<span color='#7b8fa3'><b>W{}</b></span>",
+                "weekdays": "<span color='#6C53AA'><b>{}</b></span>",
+                "today":    "<span color='#4FCEB3'><b><u>{}</u></b></span>"
+            }
+        },
+        "actions": {
+            "on-click-right": "mode",
+            "on-scroll-up": "shift_up",
+            "on-scroll-down": "shift_down"
+        }
+    },
+
+    "tray": {
+        "icon-size": 16,
+        "spacing": 8
+    },
+
+    "bluetooth": {
+        "format": "{icon}",
+        "format-icons": {
+            "on": "\uf293",
+            "off": "\uf294",
+            "disabled": "\uf294",
+            "connected": "\uf293"
+        },
+        "format-connected": "\uf293 {num_connections}",
+        "tooltip-format": "{status}: {controller_alias}",
+        "tooltip-format-connected": "{controller_alias}\n{device_enumerate}",
+        "tooltip-format-enumerate-connected": "{device_alias}",
+        "on-click": "blueman-manager"
+    },
+
+    "network": {
+        "format-wifi": "\uf1eb {essid}",
+        "format-ethernet": "\uf0ac {ifname}",
+        "format-linked": "\uf0ac {ifname}",
+        "format-disconnected": "\uf071 off",
+        "tooltip-format-wifi": "{essid} ({signalStrength}%)\n{ipaddr}/{cidr}",
+        "tooltip-format-ethernet": "{ifname}\n{ipaddr}/{cidr}",
+        "tooltip-format-disconnected": "Desconectado",
+        "on-click": "nm-connection-editor"
+    },
+
+    "pulseaudio": {
+        "format": "{icon} {volume}%",
+        "format-muted": "\uf026 muted",
+        "format-icons": {
+            "default": ["\uf026", "\uf027", "\uf028"]
+        },
+        "scroll-step": 2,
+        "on-click": "pavucontrol"
+    },
+
+    "backlight": {
+        "format": "\uf185 {percent}%",
+        "min-brightness": 1
+    },
+
+    "battery": {
+        "interval": 30,
+        "states": {
+            "warning": 30,
+            "critical": 15
+        },
+        "format": "{icon} {capacity}%",
+        "format-charging": "\uf0e7 {capacity}%",
+        "format-plugged": "\uf0e7 {capacity}%",
+        "format-full": "\uf240 {capacity}%",
+        "format-icons": ["\uf244", "\uf243", "\uf242", "\uf241", "\uf240"],
+        "tooltip-format": "{timeTo}\n{power}W"
+    },
+
+    "idle_inhibitor": {
+        "format": "{icon}",
+        "format-icons": {
+            "activated": "\uf0f4",
+            "deactivated": "\uf186"
+        },
+        "tooltip-format-activated": "Idle inhibit ativo",
+        "tooltip-format-deactivated": "Idle inhibit inativo"
+    },
+
+    "custom/recorder": {
+        "format": "",
+        "on-click": "$HOME/.config/scripts/record.sh --gpu",
+        "tooltip": true,
+        "tooltip-format": "Iniciar/parar gravação (GPU)"
+    },
+
+    "custom/recordertime": {
+        "exec": "if [ -f /tmp/recording_time ]; then cat /tmp/recording_time; fi",
+        "interval": 1,
+        "format": " {text}",
+        "return-type": "plain",
+        "hide-empty-text": true,
+        "on-click": "$HOME/.config/scripts/record.sh --gpu",
+        "tooltip": true,
+        "tooltip-format": "Parar gravação"
+    }
+}

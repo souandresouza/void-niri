@@ -1,0 +1,21 @@
+/* Gerado por ~/.config/scripts/colors/swaync-colors.sh a partir do Pywal.
+   NÃO EDITE MANUALMENTE — edite style.css ou o script. */
+
+@define-color bg          #0C1018;
+@define-color fg          #8ca3cd;
+@define-color muted       #24498E;
+@define-color accent      #CB7543;
+@define-color surface     #1D396D;
+@define-color surface-2   #203F7A;
+
+/* Variantes translúcidas */
+@define-color bg-solid    #0C1018;
+@define-color bg-cc       rgba(12, 16, 24, 0.94);
+@define-color bg-hover    rgba(29, 57, 109, 0.32);
+@define-color bg-active   rgba(29, 57, 109, 0.45);
+@define-color border      rgba(29, 57, 109, 0.55);
+@define-color border-soft rgba(29, 57, 109, 0.30);
+@define-color accent-soft rgba(203, 117, 67, 0.22);
+@define-color accent-mid  rgba(203, 117, 67, 0.55);
+@define-color fg-dim      rgba(140, 163, 205, 0.55);
+@define-color fg-faint    rgba(140, 163, 205, 0.12);

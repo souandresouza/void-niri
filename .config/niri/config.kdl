@@ -1,0 +1,319 @@
+// ~/.config/niri/config.kdl
+// Configuração do Niri 26.04 (Void Linux).
+// Formato: KDL — https://niri-wm.github.io/niri/Configuration:-Introduction
+
+input {
+    keyboard {
+        xkb {
+            layout "br"
+            model "pc105"
+        }
+        numlock
+        repeat-delay 300
+        repeat-rate 25
+    }
+
+    touchpad {
+        tap
+        // natural-scroll desligado (como no Mango)
+        drag true
+        drag-lock
+        dwt
+        // tap-and-drag equivalente coberto por tap+drag
+    }
+
+    mouse {
+        // natural-scroll desligado
+    }
+
+    // Foco segue o mouse (sloppy_focus = 1 no Mango).
+    focus-follows-mouse max-scroll-amount="0%"
+
+    // Cursor some por inatividade e ao digitar (como no Mango).
+    warp-mouse-to-focus
+}
+
+cursor {
+    xcursor-size 24
+    hide-when-typing
+    hide-after-inactive-ms 1000
+}
+
+// Saídas (confirme nomes/modos com: niri msg outputs).
+// Confirme nomes/modos com: niri msg outputs
+output "eDP-1" {
+    mode "1366x768@60.000"
+    position x=0 y=0
+    scale 1
+}
+
+output "HDMI-A-1" {
+    mode "1920x1080@100.000"
+    position x=1366 y=0
+    scale 1
+}
+
+layout {
+    // Mango: gap_inner 5, gap_outer 10, border 4.
+    gaps 10
+
+    // Coluna focada não força centralização (scroller_focus_center = 0).
+    center-focused-column "never"
+
+    // Equivalente ao scroller_proportion_preset = [0.5, 0.8, 1.0]
+    preset-column-widths {
+        proportion 0.5
+        proportion 0.8
+        proportion 1.0
+    }
+
+    default-column-width { proportion 0.5; }
+
+    // Borda (Mango: border_px=4, no_border_when_single=1).
+    // Niri não tem "no border when single" idêntico; borda fica sempre visível.
+    border {
+        on
+        width 4
+        // Cores neutras; substitua pelo seu tema/gerador se criar um colors.kdl.
+        active-color "#7f7f7f"
+        inactive-color "#333333"
+        urgent-color "#cc4444"
+    }
+
+    focus-ring {
+        off
+    }
+
+    // Sombras desligadas (Mango: shadows = 0).
+    shadow {
+        off
+    }
+
+    // "Outer gaps" aproximados (Mango: gap_outer 10; gaps acima já dão 10).
+    struts {
+        left 0
+        right 0
+        top 0
+        bottom 0
+    }
+}
+
+// Autostart.
+spawn-at-startup "/usr/libexec/polkit-kde-authentication-agent-1"
+spawn-sh-at-startup "~/.config/scripts/ssh-agent.sh"
+spawn-sh-at-startup "~/.config/scripts/audio-start.sh"
+spawn-sh-at-startup "~/.config/scripts/brightness.sh init"
+spawn-at-startup "waybar"
+spawn-at-startup "mako"
+spawn-sh-at-startup "~/.config/scripts/idle_start.sh"
+spawn-sh-at-startup "~/.config/scripts/cliphist-start.sh"
+spawn-at-startup "/usr/bin/xdg-user-dirs-update"
+spawn-sh-at-startup "~/.config/scripts/random-wallpaper.sh --restore"
+spawn-sh-at-startup "~/.config/scripts/wlsunset.sh"
+
+hotkey-overlay {
+    // skip-at-startup
+}
+
+// Prefira server-side decorations quando possível (bom para bordas consistentes).
+prefer-no-csd
+
+// Screenshots do niri (built-in) vão para disco aqui; seus binds usam script próprio.
+screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+
+animations {
+    // Padrões do niri (suaves). Ajuste slowdown se quiser mais rápido/lento.
+    // slowdown 1.0
+}
+
+// Regras de janela.
+window-rule {
+    match app-id=r#"^org\.telegram\.desktop$"#
+}
+
+window-rule {
+    match title=r#"^Satty$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^blueman-manager$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^localsend$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^nmtui$"#
+    open-floating true
+}
+
+window-rule {
+    match app-id=r#"^pavucontrol$"#
+    open-floating true
+}
+
+// Espelha a regra do config default do niri (útil).
+window-rule {
+    match app-id=r#"firefox$"# title="^Picture-in-Picture$"
+    open-floating true
+}
+
+binds {
+    // Ajuda de atalhos.
+    Mod+Shift+Slash { show-hotkey-overlay; }
+
+    // --- Apps / lançadores ---
+    Super+Space hotkey-overlay-title="Launcher: rofi" { spawn "rofi" "-show" "drun"; }
+    Super+Return hotkey-overlay-title="Terminal: kitty" { spawn "kitty"; }
+    Super+E hotkey-overlay-title="Arquivos: thunar" { spawn "thunar"; }
+
+    Super+B { spawn "firefox"; }
+    Super+T { spawn "Telegram"; }
+    Super+D { spawn "blueman-manager"; }
+    Super+Y { spawn "kitty" "--app-id" "yazi" "-e" "yazi"; }
+    Super+W { spawn "kitty" "--app-id" "btop" "-e" "btop"; }
+    Super+N { spawn "kitty" "--app-id" "nmtui" "-e" "nmtui"; }
+    Super+S { spawn "kitty" "--app-id" "tty-clock" "-e" "tty-clock" "-s" "-c" "-D"; }
+    Super+U { spawn "rofi" "-show" "emoji" "-emoji-mode" "insert"; }
+    Super+A hotkey-overlay-title="Atalhos (niri)" { spawn-sh "~/.config/niri/scripts/niri-keys.sh"; }
+    Super+L hotkey-overlay-title="Bloquear tela" { spawn-sh "~/.config/scripts/lock.sh"; }
+    Super+P { spawn-sh "~/.config/scripts/refresh-waybar.sh"; }
+    Super+H { spawn-sh "~/.config/scripts/random-wallpaper.sh"; }
+    Super+I { spawn-sh "~/.config/scripts/images_convert.sh"; }
+    Super+J { spawn-sh "~/.config/scripts/video_frames_extract.sh"; }
+    Super+K { spawn-sh "~/.config/scripts/dnd-toggle.sh"; }
+    Super+Shift+G { spawn-sh "~/.config/scripts/record.sh --gpu"; }
+    Super+X { spawn-sh "~/.config/scripts/android_mirror.sh"; }
+    Super+C { spawn-sh "~/.config/scripts/color_picker.sh -hex"; }
+    Super+V { spawn-sh "~/.config/scripts/clipboard_toggle.sh"; }
+    Super+Shift+O { spawn-sh "~/.config/scripts/osk.sh"; }
+
+    // --- Screenshots (scripts próprios; modo window adaptado para niri) ---
+    Print { spawn-sh "~/.config/niri/scripts/screenshot.sh all"; }
+    Alt+Print { spawn-sh "~/.config/niri/scripts/screenshot.sh monitor"; }
+    Ctrl+Print { spawn-sh "~/.config/niri/scripts/screenshot.sh region"; }
+    Shift+Print { spawn-sh "~/.config/niri/scripts/screenshot.sh annotate"; }
+    Ctrl+Shift+Print { spawn-sh "~/.config/niri/scripts/screenshot.sh window"; }
+    Super+Print { spawn-sh "~/.config/niri/scripts/screenshot.sh ocr"; }
+
+    // --- Sessão / janelas ---
+    Super+Q repeat=false { close-window; }
+    Super+M { spawn-sh "~/.config/niri/scripts/exit.sh"; }
+    Super+Shift+Q { quit; }
+
+    // --- Foco ---
+    Alt+Left  { focus-column-left; }
+    Alt+Right { focus-column-right; }
+    Alt+Up    { focus-window-up; }
+    Alt+Down  { focus-window-down; }
+    // Ciclo de foco entre janelas/colunas
+    Shift+Ctrl+Tab { focus-window-down-or-column-right; }
+
+    // --- Mover janelas/colunas ---
+    Ctrl+Alt+Up    { move-window-up; }
+    Ctrl+Alt+Down  { move-window-down; }
+    Ctrl+Alt+Left  { move-column-left; }
+    Ctrl+Alt+Right { move-column-right; }
+
+    // --- Estado da janela ---
+    // Overview
+    Alt+Tab repeat=false { toggle-overview; }
+    // Flutuante
+    Alt+Backslash { toggle-window-floating; }
+    // Maximizar / tela cheia
+    Alt+A { maximize-column; }
+    Alt+F { fullscreen-window; }
+    Alt+Shift+F { maximize-window-to-edges; }
+    // Niri não tem minimize/overlay nativo.
+
+    // Scratchpad (script de compatibilidade, sem suporte nativo no niri).
+    Alt+Z { spawn-sh "~/.config/niri/scripts/scratchpad.sh toggle"; }
+
+    // --- Colunas/largura ---
+    Alt+E { set-column-width "100%"; }
+    Alt+X { switch-preset-column-width; }
+    // Consumir/expelir janelas (aproxima o empilhamento).
+    Alt+Super+Ctrl+Left  { consume-or-expel-window-left; }
+    Alt+Super+Ctrl+Right { consume-or-expel-window-right; }
+    Alt+Super+Ctrl+Up    { consume-window-into-column; }
+    Alt+Super+Ctrl+Down  { expel-window-from-column; }
+
+    // --- Workspaces ---
+    // Navegar workspaces
+    Super+Left  { focus-workspace-up; }
+    Super+Right { focus-workspace-down; }
+    // Focar workspace anterior/próximo ocupado (aproximação)
+    Ctrl+Left  { focus-workspace-up; }
+    Ctrl+Right { focus-workspace-down; }
+    // Mover coluna para workspace vizinho
+    Ctrl+Super+Left  { move-column-to-workspace-up; }
+    Ctrl+Super+Right { move-column-to-workspace-down; }
+
+    // Workspaces por índice (Alt=foco, Super=mover coluna)
+    Alt+1 { focus-workspace 1; }
+    Alt+2 { focus-workspace 2; }
+    Alt+3 { focus-workspace 3; }
+    Alt+4 { focus-workspace 4; }
+    Alt+5 { focus-workspace 5; }
+    Alt+6 { focus-workspace 6; }
+    Alt+7 { focus-workspace 7; }
+    Alt+8 { focus-workspace 8; }
+    Alt+9 { focus-workspace 9; }
+
+    Super+1 { move-column-to-workspace 1; }
+    Super+2 { move-column-to-workspace 2; }
+    Super+3 { move-column-to-workspace 3; }
+    Super+4 { move-column-to-workspace 4; }
+    Super+5 { move-column-to-workspace 5; }
+    Super+6 { move-column-to-workspace 6; }
+    Super+7 { move-column-to-workspace 7; }
+    Super+8 { move-column-to-workspace 8; }
+    Super+9 { move-column-to-workspace 9; }
+
+    // --- Monitores ---
+    Alt+Shift+Left  { focus-monitor-left; }
+    Alt+Shift+Right { focus-monitor-right; }
+    Super+Alt+Left  { move-column-to-monitor-left; }
+    Super+Alt+Right { move-column-to-monitor-right; }
+
+
+    // --- Redimensionar ---
+    Shift+Up    { set-window-height "-50"; }
+    Shift+Down  { set-window-height "+50"; }
+    Shift+Left  { set-column-width "-50"; }
+    Shift+Right { set-column-width "+50"; }
+
+    // --- Mídia / brilho (mesmos comandos) ---
+    Shift+XF86MonBrightnessUp allow-when-locked=true { spawn-sh "~/.config/scripts/brightness.sh max"; }
+    XF86MonBrightnessUp allow-when-locked=true { spawn-sh "~/.config/scripts/brightness.sh up"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn-sh "~/.config/scripts/brightness.sh down"; }
+
+    XF86AudioRaiseVolume allow-when-locked=true { spawn-sh "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"; }
+    XF86AudioMute        allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"; }
+
+    XF86AudioNext allow-when-locked=true { spawn-sh "playerctl next"; }
+    XF86AudioPrev allow-when-locked=true { spawn-sh "playerctl previous"; }
+    XF86AudioPlay allow-when-locked=true { spawn-sh "playerctl play-pause"; }
+
+    // Mouse: niri usa Mod+botão esquerdo para mover e Mod+botão direito para redimensionar.
+}
+
+environment {
+    XDG_CURRENT_DESKTOP "niri"
+    XDG_SESSION_TYPE "wayland"
+    QT_QPA_PLATFORMTHEME "qt6ct"
+    QT_AUTO_SCREEN_SCALE_FACTOR "1"
+    QT_QPA_PLATFORM "wayland;xcb"
+    GDK_BACKEND "wayland,x11"
+    CLUTTER_BACKEND "wayland"
+    MOZ_ENABLE_WAYLAND "1"
+    ELECTRON_OZONE_PLATFORM_HINT "auto"
+    XCURSOR_SIZE "24"
+    SSH_AUTH_SOCK "/home/andre/.ssh/agent.sock"
+}

@@ -1,0 +1,24 @@
+[color]
+
+gradient = 1
+gradient_count = 8
+gradient_color_1 = '0C1018'
+gradient_color_2 = '1D396D'
+gradient_color_3 = '203F7A'
+gradient_color_4 = '9B5C38'
+gradient_color_5 = 'BE6E40'
+gradient_color_6 = 'CB7543'
+gradient_color_7 = '24498E'
+gradient_color_8 = '8ca3cd'
+
+horizontal_gradient = 1
+horizontal_gradient_count = 8
+horizontal_gradient_color_1 = '62728f'
+horizontal_gradient_color_2 = '1D396D'
+horizontal_gradient_color_3 = '203F7A'
+horizontal_gradient_color_4 = '9B5C38'
+horizontal_gradient_color_5 = 'BE6E40'
+horizontal_gradient_color_6 = 'CB7543'
+horizontal_gradient_color_7 = '24498E'
+horizontal_gradient_color_8 = '8ca3cd'
+

@@ -1,0 +1,17 @@
+/* Gerado por ~/.config/scripts/colors/rofi-colors.sh a partir do wallpaper. */
+/* NÃO EDITE MANUALMENTE — rode ~/.config/scripts/run-scripts.sh. */
+
+* {
+    bg: #101112;
+    surface: #1e201f;
+    surface-alt: #282c28;
+    fg: #bad1b2;
+    dim: #82927c;
+    accent: #739565;
+    accent-alt: #729665;
+    match: #729665;
+    urgent: #665C54;
+    selected-bg: #7C6F64;
+    selected-fg: #101112;
+    border: #739565;
+}

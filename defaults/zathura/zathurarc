@@ -1,0 +1,37 @@
+
+set adjust-open "best-fit"
+
+set pages-per-row 1
+
+set scroll-page-aware "true"
+set smooth-scroll "true"
+set scroll-full-overlap 0.01
+set scroll-step 100
+
+set zoom-min 10
+set guioptions "s"
+
+set font "JetBrainsMono Nerd Font 12"
+set default-bg "#0C1018"
+set default-fg "#8ca3cd"
+
+set statusbar-fg "#8ca3cd"
+set statusbar-bg "#0C1018"
+
+set inputbar-bg "#0C1018"
+set inputbar-fg "#CB7543"
+
+set highlight-color "#203F7A80"
+set highlight-active-color "#BE6E4080"
+
+set recolor true
+set recolor-lightcolor "#8ca3cd"
+set recolor-darkcolor "#0C1018"
+set recolor-reverse-video true
+#set recolor-keephue true
+
+set render-loading false
+set scroll-step 50
+unmap f
+map f toggle_fullscreen
+map [fullscreen] f toggle_fullscreen

@@ -1,0 +1,10 @@
+[terminal]
+vt = 7
+
+[default_session]
+command = "tuigreet --time --remember --remember-session --sessions /usr/share/wayland-sessions"
+user = "_greeter"
+
+[initial_session]
+command = "dbus-run-session -- niri --session"
+user = "andre"
