@@ -112,14 +112,14 @@ spawn-sh-at-startup "~/.config/scripts/random-wallpaper.sh --restore"
 spawn-sh-at-startup "~/.config/scripts/wlsunset.sh"
 
 hotkey-overlay {
-    // skip-at-startup
+    skip-at-startup
 }
 
 // Prefira server-side decorations quando possível (bom para bordas consistentes).
 prefer-no-csd
 
 // Screenshots do niri (built-in) vão para disco aqui; seus binds usam script próprio.
-screenshot-path "~/Pictures/Screenshots/Screenshot from %Y-%m-%d %H-%M-%S.png"
+screenshot-path "~/Imagens/Screenshots/Screenshot from %d-%m-%Y %H-%M-%S.png"
 
 animations {
     // Padrões do niri (suaves). Ajuste slowdown se quiser mais rápido/lento.
@@ -226,8 +226,8 @@ binds {
     Alt+Backslash { toggle-window-floating; }
     // Maximizar / tela cheia
     Alt+A { maximize-column; }
-    Alt+F { fullscreen-window; }
-    Alt+Shift+F { maximize-window-to-edges; }
+    Super+F { fullscreen-window; }
+    Super+Shift+F { maximize-window-to-edges; }
     // Niri não tem minimize/overlay nativo.
 
     // Scratchpad (script de compatibilidade, sem suporte nativo no niri).
