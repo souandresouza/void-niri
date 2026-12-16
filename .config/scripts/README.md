@@ -24,8 +24,6 @@ Scripts de utilidade do ambiente (Wayland/Niri). São copiados para `~/.config/s
 **Clipboard / utilitários**
 - `clipboard.sh` / `clipboard_toggle.sh` / `cliphist-start.sh` — histórico de clipboard (cliphist) com menu.
 - `color_picker.sh` — conta-gotas de cor (grim+slurp) e cópia do valor.
-- `calendar.sh` — mostra calendário do mês como notificação.
-- `dashboard.sh` / `dashboard_toggle.sh` — painel rápido de status no terminal.
 - `audio-start.sh` — garante a stack de áudio (PipeWire/WirePlumber) ativa.
 - `auto_detect_terminal.sh` — abre o primeiro terminal disponível.
 - `polkit-agent.sh` / `ssh-agent.sh` — agentes polkit e ssh-agent da sessão.
