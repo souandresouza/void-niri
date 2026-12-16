@@ -32,13 +32,14 @@ done
 
 if [[ "$CHECK_DEPS" -eq 1 ]]; then
     # Comandos exigidos pela sessão (devem estar no void_install_pkgs.txt).
+    # Stack de login: greetd + tuigreet (o ajuste de sistema é feito por setup-root-void.sh).
     REQUIRED=(
         niri waybar mako rofi swaybg swayidle swaylock
         grim slurp wl-copy wl-paste cliphist jq wlr-randr rsync notify-send
-        kitty wlsunset sddm
+        kitty wlsunset greetd tuigreet dbus-run-session
     )
     # Opcionais (úteis, mas não bloqueiam a sessão).
-    OPTIONAL=(wal magick tesseract-ocr wtype)
+    OPTIONAL=(wal magick tesseract-ocr wtype sddm)
 
     printf 'Dependências obrigatórias:\n'
     for cmd in "${REQUIRED[@]}"; do

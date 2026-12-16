@@ -2,6 +2,12 @@
 # bootstrap.sh — baixa/atualiza este repo e dispara o instalador
 # Uso (usuario normal):  sh bootstrap.sh
 # So clonar sem rodar:   sh bootstrap.sh --clone-only
+#
+# ATENCAO: sem --clone-only este script atualiza o repo local e executa
+# install.sh como root (sudo). Revise os scripts antes de rodar como root:
+#   sh bootstrap.sh --clone-only
+#   less "$HOME/void-niri/install.sh" "$HOME/void-niri/setup-root-void.sh"
+#   sudo sh "$HOME/void-niri/install.sh"
 
 set -eu
 
@@ -27,8 +33,11 @@ else
 fi
 
 if [ "$CLONE_ONLY" = "--clone-only" ]; then
-    printf '[void] clonado. Para instalar: sudo sh %s/install.sh\n' "$DEST"
+    printf '[void] clonado. Revise e depois instale:\n'
+    printf '  sudo sh %s/install.sh\n' "$DEST"
     exit 0
 fi
 
+printf '[void] AVISO: o instalador sera executado como root (sudo).\n'
+printf '[void] Para revisar antes, cancele e use: sh bootstrap.sh --clone-only\n'
 exec sudo sh "$DEST/install.sh"

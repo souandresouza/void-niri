@@ -5,6 +5,7 @@ vt = 7
 command = "tuigreet --time --remember --remember-session --sessions /usr/share/wayland-sessions"
 user = "_greeter"
 
-[initial_session]
-command = "dbus-run-session -- niri --session"
-user = "andre"
+# Autologin inicial opcional (descomente e ajuste o usuario):
+# [initial_session]
+# command = "dbus-run-session -- niri --session"
+# user = "seu_usuario"

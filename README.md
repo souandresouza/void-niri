@@ -14,11 +14,14 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 - `defaults/` — temas/cores fallback semeados pelo deploy quando não há paleta gerada.
 - `etc/` — configs de sistema de referência (greetd, portals do Niri).
 - `deploy.sh` — sincroniza repo <-> `~/.config` (com backup).
-- `setup-root-void.sh` / `setup-void.sh` / `install.sh` / `bootstrap.sh` — instalação e ajustes de sistema (Void/runit, greetd, D-Bus, pacotes).
+- `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, D-Bus da sessão, serviços runit. (`setup-void.sh` é alias de compatibilidade).
+- `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo).
 - `check.sh` — valida sintaxe dos scripts e dependências.
 - `void_install_pkgs.txt` / `void_install_guide.md` — pacotes e guia de instalação (XBPS).
 
 ## Instalação rápida
+
+> **Segurança:** `bootstrap.sh`/`install.sh` executam ajustes como **root**. Revise os scripts antes de rodar como root. Para clonar sem executar nada automaticamente: `sh bootstrap.sh --clone-only`.
 
 ```sh
 # 1) Pacotes (ajuste conforme necessário)
@@ -30,12 +33,16 @@ sudo xbps-install -S git rsync niri xwayland-satellite Waybar rofi mako swaylock
 # 2) Deploy dos dotfiles para ~/.config
 ./deploy.sh
 
-# 3) Ajustes de sistema (root): sessão niri + D-Bus + serviços runit
-sudo ./setup-root-void.sh
+# 3) Ajustes de sistema (root): greetd/tuigreet + sessão niri (D-Bus) + serviços runit
+#    Passe seu usuário para personalizar o autologin inicial do greetd (opcional).
+sudo ./setup-root-void.sh "$USER"
 ```
 
 Depois faça logoff e entre na sessão **Niri** pelo greetd.
 
+### Sobre o `tuigreet`
+
+O `setup-root-void.sh` configura o greetd para usar o `tuigreet`, mas **não baixa binário da internet**. Instale pelo pacote do Void (`greetd` + `tuigreet`, recomendado) ou forneça manualmente um binário verificado em `./bin/tuigreet` antes de rodar o setup. Releases oficiais: https://github.com/apognu/tuigreet/releases
 ## Deploy (sincronização)
 
 ```sh
@@ -43,9 +50,12 @@ Depois faça logoff e entre na sessão **Niri** pelo greetd.
 ./deploy.sh --pull     # ~/.config -> repo (para commitar mudanças locais)
 ./deploy.sh --generate # regenera cores do tema a partir do wallpaper atual
 ./deploy.sh --dry-run  # mostra o que seria feito
+./deploy.sh --prune    # também remove em ~/.config arquivos que saíram do repo
 ```
 
 Backups ficam em `~/.cache/void-niri/backups/<timestamp>/`.
+
+> **Nota sobre `--prune`:** remove do destino arquivos que não existem mais no repo (exceto `wallpapers`, que nunca é podado). Arquivos **substituídos** são backupados; arquivos **removidos por prune** não têm cópia automática — use `--dry-run` antes para revisar o que seria apagado.
 
 ## Notas (Niri)
 

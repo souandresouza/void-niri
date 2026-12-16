@@ -1,5 +1,5 @@
 #!/bin/sh
-# install.sh — orquestrador: copia referencias para o home e roda setup-void.sh
+# install.sh — orquestrador: copia referencias para o home e roda ajustes de sistema
 # Uso:  sudo sh install.sh [usuario]
 
 set -eu
@@ -28,4 +28,4 @@ for f in void_install_pkgs.txt void_install_guide.md; do
     fi
 done
 
-exec sh "$SCRIPT_DIR/setup-void.sh" "$TARGET_USER"
+exec bash "$SCRIPT_DIR/setup-root-void.sh" "$TARGET_USER"

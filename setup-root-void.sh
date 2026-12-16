@@ -3,12 +3,15 @@
 # setup-root-void.sh -- ajustes de sistema (root) para a sessão Niri no Void
 # =============================================================================
 #
-# Este passo precisa de root porque escreve em /etc e /usr. O install.sh (de
-# usuário) chama este script automaticamente via sudo; rode direto só se quiser.
+# Este passo precisa de root porque escreve em /etc e /usr. O install.sh chama
+# este script automaticamente via sudo; rode direto só se quiser.
+#
+# Uso:
+#   sudo ./setup-root-void.sh [usuario]
 #
 # O que faz (idempotente):
 #   1. garante /tmp com permissão 1777
-#   2. instala o binário do tuigreet em /usr/local/bin (não há pacote no Void)
+#   2. verifica/instala o tuigreet
 #   3. configura o greetd para abrir o Niri via tuigreet
 #   4. faz a sessão do niri subir dentro de um D-Bus de sessão
 #   5. sobe os serviços runit (dbus, greetd, elogind, polkitd, NetworkManager)
@@ -16,9 +19,10 @@
 
 set -euo pipefail
 
-[[ "$(id -u)" -eq 0 ]] || { echo "Erro: rode como root (use: sudo ./setup-root-void.sh)"; exit 1; }
+[[ "$(id -u)" -eq 0 ]] || { echo "Erro: rode como root (use: sudo ./setup-root-void.sh [usuario])"; exit 1; }
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TARGET_USER="${1:-${SUDO_USER:-}}"
 # /etc/greetd/config.toml (repo) só existe na árvore void-niri; em ~/.config ele não é copiado.
 if [[ -f "$REPO_DIR/etc/greetd/config.toml" ]]; then
     GREETD_CONFIG_SRC="$REPO_DIR/etc/greetd/config.toml"
@@ -29,19 +33,53 @@ fi
 echo "==> 1/5  /tmp"
 chmod 1777 /tmp
 
-echo "==> 2/5  tuigreet (/usr/local/bin)"
+echo "==> 2/5  tuigreet"
 mkdir -p /usr/local/bin
 if [[ -f "$REPO_DIR/bin/tuigreet" ]]; then
     install -m 0755 "$REPO_DIR/bin/tuigreet" /usr/local/bin/tuigreet
-else
-    echo "     bin/tuigreet não encontrado no repo; mantendo o instalado (se houver)."
+    echo "     instalado a partir de bin/tuigreet"
 fi
-[[ -x /usr/local/bin/tuigreet ]] || echo "     AVISO: /usr/local/bin/tuigreet ausente."
+
+if command -v tuigreet >/dev/null 2>&1; then
+    echo "     ok: $(command -v tuigreet)"
+else
+    cat >&2 <<'EOF'
+     ERRO: tuigreet não encontrado.
+     Instale pelo gerenciador de pacotes (recomendado):
+       sudo xbps-install -S greetd tuigreet
+     Ou coloque um binário verificado em ./bin/tuigreet e rode este script novamente.
+     Releases oficiais: https://github.com/apognu/tuigreet/releases
+EOF
+    exit 1
+fi
 
 echo "==> 3/5  greetd"
+mkdir -p /etc/greetd
 if [[ -n "$GREETD_CONFIG_SRC" ]]; then
-    mkdir -p /etc/greetd
-    install -m 0644 "$GREETD_CONFIG_SRC" /etc/greetd/config.toml
+    tmp_config="$(mktemp)"
+    cp "$GREETD_CONFIG_SRC" "$tmp_config"
+    # Personaliza o autologin inicial (evita usuário hardcoded do repo).
+    if [[ -n "$TARGET_USER" && "$TARGET_USER" != "root" ]] && id "$TARGET_USER" >/dev/null 2>&1; then
+        if grep -q '^user = "andre"$' "$tmp_config"; then
+            sed -i "s/^user = \"andre\"$/user = \"${TARGET_USER}\"/" "$tmp_config"
+        elif ! grep -q '^\[initial_session\]$' "$tmp_config"; then
+            cat >> "$tmp_config" <<EOF_INNER
+
+[initial_session]
+command = "dbus-run-session -- niri --session"
+user = "${TARGET_USER}"
+EOF_INNER
+        fi
+        echo "     initial_session user: $TARGET_USER"
+    elif grep -q '^user = "andre"$' "$tmp_config"; then
+        # Sem usuário alvo confiável: remove o autologin legado para não apontar para "andre".
+        sed -i '/^\[initial_session\]$/,/^user = "andre"$/d' "$tmp_config"
+        echo "     initial_session removido (passe o usuário: sudo ./setup-root-void.sh <usuario>)"
+    else
+        echo "     sem autologin inicial (passe o usuário para habilitar: sudo ./setup-root-void.sh <usuario>)"
+    fi
+    install -m 0644 "$tmp_config" /etc/greetd/config.toml
+    rm -f "$tmp_config"
 else
     echo "     config do greetd não encontrada no repo; mantendo a atual."
 fi
