@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# ========= WVKBD COM Ç DEDICADO =========
+# Compila o wvkbd (mobintl) adicionando tecla Ç para layout PT-BR.
 # Compila o wvkbd (layout mobintl) adicionando uma tecla ç/Ç ao lado do L,
 # como no ABNT2. O layout do sistema não é usado: o wvkbd embute o próprio
 # keymap, então a tecla é incorporada no binário.

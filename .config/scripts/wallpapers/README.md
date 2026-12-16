@@ -2,4 +2,6 @@
 
 Scripts auxiliares relacionados a wallpapers.
 
-- `default-dark.sh` — gera/define o wallpaper padrão escuro.
+## Conteúdo
+
+- `default-dark.sh` — Gera o wallpaper padrão escuro do setup (ImageMagick).

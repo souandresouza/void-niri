@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Motor unificado de conversão de mídia (imagens, vídeo e extração de frames).
 # convert.sh -- motor unificado de conversão (imagens, vídeo e frames)
 # =============================================================================
 #

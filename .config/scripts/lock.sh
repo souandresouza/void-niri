@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# lock.sh — wrapper de bloqueio adaptado de srgvg/dotfiles (bin/swayidle.sh + bin/swaylock-image.sh)
+# Bloqueia a tela (swaylock) com debounce e integração com DND do mako.
 # - debounce: ignora rajadas de sinal de lock (ex.: fonte desconhecida disparando ~25 sinais/s)
 # - não empilha swaylock se já estiver rodando
 # - liga o DND do mako durante o bloqueio, mas só enquanto a tela estiver de

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# unlock.sh — chamado pelo swayidle após o desbloqueio
+# Pós-desbloqueio: restaura o DND do mako se foi ativado pelo lock.
 # (eventos `unlock` e `after-resume` do swayidle/config).
 #
 # Só desliga o DND se foi o lock.sh que ligou: a flag auto-dnd é criada no lock

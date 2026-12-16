@@ -1,5 +1,5 @@
 #!/bin/sh
-# ~/.config/scripts/colors/rofi-colors.sh
+# Gera colors.rasi do rofi a partir da paleta do pywal.
 # Gera ~/.config/rofi/colors.rasi a partir da paleta do wallpaper (pywal).
 # Chamado pelo run-scripts.sh.
 

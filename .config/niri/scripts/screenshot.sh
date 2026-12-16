@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Screenshot adaptado para Niri (baseado em ~/.config/scripts/screenshot.sh).
+# Screenshot no Niri via `niri msg action screenshot` (tela/janela/região).
 # Diferença: geometria da janela focada via `niri msg --json focused-window`.
 
 BASE_DIR="$(xdg-user-dir PICTURES)/Screenshots"

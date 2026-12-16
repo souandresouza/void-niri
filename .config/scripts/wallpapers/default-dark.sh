@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Gera o wallpaper padrão escuro do setup (ImageMagick).
 # default-dark.sh -- gera o wallpaper padrão do setup
 # =============================================================================
 #

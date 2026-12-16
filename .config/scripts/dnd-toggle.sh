@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# dnd-toggle.sh — liga/desliga o modo "não perturbe" do mako (SUPER,k).
+# Liga/desliga o modo “Não perturbe” do mako (notificações).
 set -u
 
 if makoctl mode 2>/dev/null | grep -qx 'do-not-disturb'; then

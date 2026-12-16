@@ -1,5 +1,5 @@
 #!/bin/bash
-# Monitor de Bateria (Wayland / Void Linux)
+# Monitor simples de bateria: registra e notifica níveis/estado.
 # Rastreia ciclo de descarga desde desconexão até o limite configurado.
 
 STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/cadrocspace/battery"

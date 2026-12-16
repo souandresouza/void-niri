@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# audio-start.sh — garante a stack de áudio (PipeWire) na sessão.
+# Garante a stack de áudio da sessão (PipeWire/WirePlumber) ativa.
 #
 # Chamado no autostart do compositor. É idempotente: se os processos já estiverem
 # rodando, não faz nada. Não depende de systemd (Void usa runit);

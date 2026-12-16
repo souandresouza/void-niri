@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Cópia de referência do setup de root; prefira o `setup-root-void.sh` da raiz do repo.
 # setup-root-void.sh -- ajustes de sistema (root) para a sessão Niri no Void
 # =============================================================================
 #

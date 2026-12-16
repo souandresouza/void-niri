@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Funções compartilhadas pelos scripts de conversão de mídia.
 # convert-lib.sh -- funções compartilhadas pelos scripts de conversão
 # =============================================================================
 #

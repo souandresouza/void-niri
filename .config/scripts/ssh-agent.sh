@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ssh-agent.sh — inicia um ssh-agent persistente num socket fixo.
+# Inicia um ssh-agent persistente num socket fixo do usuário.
 # Adaptado do script usado no Odyssey Linux.
 #
 # Uso:

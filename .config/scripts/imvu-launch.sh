@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Inicia o IMVU Classic via Wine com ajustes de renderizador.
 # imvu-launch.sh -- inicia o IMVU Classic (Wine) com renderizador compativel
 # =============================================================================
 # Ao abrir a Loja, o renderizador Direct3D do IMVU envia um comando de GPU que

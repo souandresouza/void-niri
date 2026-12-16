@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Menu de saída/bloqueio para Niri (adaptado de ~/.config/scripts/exit.sh).
+# Menu de saída/sessão para Niri (usa niri msg / loginctl).
 
 set -euo pipefail
 

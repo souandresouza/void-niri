@@ -2,4 +2,6 @@
 
 Utilitários do teclado virtual `wvkbd`.
 
-- `build-ptbr.sh` — compila o wvkbd com layout PT-BR.
+## Conteúdo
+
+- `build-ptbr.sh` — Compila o wvkbd (mobintl) adicionando tecla Ç para layout PT-BR.

@@ -4,13 +4,17 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 
 ## O que tem aqui
 
-- `niri/` — config do compositor (`config.kdl`) e scripts exclusivos do Niri (`niri/scripts/`)
-- `scripts/` — scripts de utilidade (wallpaper, screenshot, lock, áudio, brightness, etc.)
-- `waybar/`, `rofi/`, `mako/`, `swaylock/`, `swayidle/`, `kitty/`, `cava/`, `fastfetch/`, `swaync/`, `zathura/`, `mpv/` — configs dos apps
-- `etc/` — configs de sistema de referência (greetd, portals do niri)
-- `deploy.sh` — sincroniza repo <-> `~/.config` (com backup)
-- `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, sessão niri com D-Bus, serviços runit
-- `void_install_pkgs.txt` — lista de pacotes (XBPS)
+- `.config/niri/` — config do compositor Niri (`config.kdl`) e scripts específicos (`scripts/`: atalhos, menu de saída, screenshot, scratchpad).
+- `.config/scripts/` — scripts de utilidade da sessão (wallpaper/tema, lock/idle, screenshot/gravação, áudio/brilho/clipboard etc.). Veja `.config/scripts/README.md`.
+- `.config/scripts/colors/` — geradores de tema por app a partir da paleta do pywal (chamados pelo `run-scripts.sh`).
+- `.config/waybar/`, `rofi/`, `mako/`, `swaylock/`, `swayidle/`, `kitty/`, `cava/`, `fastfetch/`, `swaync/`, `zathura/`, `mpv/` — configs dos aplicativos.
+- `.config/wallpapers/` — wallpapers versionados (padrão).
+- `defaults/` — temas/cores fallback semeados pelo deploy quando não há paleta gerada.
+- `etc/` — configs de sistema de referência (greetd, portals do Niri).
+- `deploy.sh` — sincroniza repo <-> `~/.config` (com backup).
+- `setup-root-void.sh` / `setup-void.sh` / `install.sh` / `bootstrap.sh` — instalação e ajustes de sistema (Void/runit, greetd, D-Bus, pacotes).
+- `check.sh` — valida sintaxe dos scripts e dependências.
+- `void_install_pkgs.txt` / `void_install_guide.md` — pacotes e guia de instalação (XBPS).
 
 ## Instalação rápida
 

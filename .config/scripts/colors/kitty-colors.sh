@@ -1,5 +1,5 @@
 #!/bin/sh
-# ~/.config/scripts/colors/kitty-colors.sh
+# Gera colors-kitty.conf do kitty a partir da paleta do pywal.
 # Gera configuração de cores do Kitty baseado no wallpaper atual (via Pywal)
 
 COLORS_FILE="$HOME/.cache/wal/colors.css"

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Gera os arquivos de tema do cadrocspace a partir da paleta pywal e do estado
+# Gera arquivos de tema do CadrocSpace a partir da paleta pywal e do estado atual.
 # do tema: o colors.css consumido pelo GTK e o kitty-style.conf consumido pelo
 # terminal.
 #

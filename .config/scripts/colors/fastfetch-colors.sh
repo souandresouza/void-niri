@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ~/.config/scripts/colors/fastfetch-colors.sh
+# Garante config padrão do fastfetch; usa as cores do terminal (não reescreve tema).
 # O fastfetch usa as cores do terminal (paleta do wal), então não precisa
 # regerar tema. Apenas garante um config padrão se não existir, sem
 # sobrescrever personalizações do usuário.

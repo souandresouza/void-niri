@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Extrai frames de vídeos de ~/Downloads para ~/Downloads/frames.
 # video_frames_extract.sh -- extrai frames de vídeos para ~/Downloads/frames
 # =============================================================================
 #

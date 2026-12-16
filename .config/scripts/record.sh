@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# This script records the screen (and audio) and manages the whole lifecycle.
+# Grava a tela (e opcionalmente áudio) e gerencia o ciclo (start/stop/arquivo).
 #
 # Two engines are available:
 #   gpu-screen-recorder (default) - hardware encoder; áudio via GPU_OPTS (-a ...)

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Lista saídas/monitores (wlr-randr) para configurar o Niri.
 # detect-monitors.sh -- mostra/lista saídas para configurar monitores no Niri.
 # =============================================================================
 #

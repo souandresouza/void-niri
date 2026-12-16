@@ -1,5 +1,5 @@
 #!/bin/bash
-# Gera cores do SwayNC baseado no wallpaper atual (via Pywal)
+# Gera as cores do SwayNC a partir da paleta do pywal.
 # Escreve ~/.config/swaync/colors-swaync.css, importado por style.css
 
 COLORS_FILE="$HOME/.cache/wal/colors.css"

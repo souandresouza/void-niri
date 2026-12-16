@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lista atalhos de ~/.config/niri/config.kdl para busca no rofi.
+# Lista os atalhos do config.kdl do Niri em um menu (rofi/fuzzel).
 # Heurística simples: extrai linhas que parecem "Mod+... { ... }" ou "Super+...".
 
 set -euo pipefail

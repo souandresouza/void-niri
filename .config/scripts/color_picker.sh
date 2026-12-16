@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Conta-gotas de cor com grim + slurp (Wayland/wlroots).
+# Conta-gotas de cor (grim+slurp) no Wayland; copia o valor escolhido.
 # Sem dependência de pacotes do ecossistema Hyprland.
 # A notificação com preview fica aqui; o tema continua sendo gerado pelo
 # pipeline de paleta em ~/.config/scripts/run-scripts.sh.

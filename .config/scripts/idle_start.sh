@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# idle_start.sh — (re)inicia o swayidle.
+# (Re)inicia o swayidle com a config em ~/.config/swayidle/config.
 #
 # Substitui a versao antiga que vivia em ~/cadrocspace/src/core/sys/ e nunca
 # foi instalada em ~/.local/bin. A versao antiga montava a propria cadeia de

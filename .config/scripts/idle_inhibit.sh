@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# This script is designed to manage the idle state of the screen based on a state file and audio playback status.
+# Alterna inibição de idle (cafeína) com base em estado e reprodução de áudio.
 # The main core is in swayidle, this script return value is used to determine
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"

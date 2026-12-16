@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# brightness.sh — controla o brilho do painel via light (fallback: brightnessctl).
+# Controla o brilho do painel (light; fallback brightnessctl).
 #
 # O nível ajustado é salvo (light -O) e restaurado no login seguinte
 # (light -I). Se ainda não houver nível salvo, aplica BRIGHTNESS_INIT (70%).

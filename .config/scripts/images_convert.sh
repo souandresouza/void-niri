@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Converte imagens de ~/Downloads para PNG (e normaliza tamanho quando aplicável).
 # images_convert.sh -- converte imagens de ~/Downloads para PNG
 # =============================================================================
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# record-chooser.sh — seletor de fonte do ScreenCast restrito a monitores.
+# Seletor de fonte de gravação/screencast (monitor) para o Niri.
 #
 # O xdg-desktop-portal-wlr manda no stdin uma linha por fonte disponível
 # ("Monitor: ..." e "Window: ..."). Se o usuário grava uma janela, o vídeo sai

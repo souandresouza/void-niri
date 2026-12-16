@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Gera paleta/cores do tema de login SDDM a partir do pywal.
 # sddm-colors.sh -- paleta do tema de login do Cadroc (SDDM)
 # =============================================================================
 #

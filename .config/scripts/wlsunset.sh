@@ -1,5 +1,5 @@
 #!/bin/bash
-# =============================================================================
+# Ajusta a temperatura de cor da tela (filtro de luz azul dia/noite).
 # wlsunset.sh -- filtro de luz azul (dia/noite)
 # =============================================================================
 #

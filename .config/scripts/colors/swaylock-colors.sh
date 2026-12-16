@@ -1,5 +1,5 @@
 #!/bin/sh
-# Gera cores do swaylock baseado no wallpaper atual (via Pywal)
+# Gera a config/cores do swaylock a partir da paleta do pywal.
 
 COLORS_FILE="$HOME/.cache/wal/colors.css"
 SWAYLOCK_FILE="$HOME/.config/swaylock/config"

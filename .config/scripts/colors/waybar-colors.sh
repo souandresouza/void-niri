@@ -1,5 +1,5 @@
 #!/bin/sh
-# ~/.config/scripts/colors/waybar-colors.sh
+# Gera colors-waybar.css da waybar a partir da paleta do pywal.
 # Gera a paleta do Waybar e as cores do calendário a partir do wallpaper atual
 # (pywal). Chamado pelo run-scripts.sh.
 

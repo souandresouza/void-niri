@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Menu de saída/bloqueio para Niri (com fallbacks genéricos).
+# Menu de saída/sessão (bloquear, sair, suspender, reiniciar, desligar).
 
 set -euo pipefail
 

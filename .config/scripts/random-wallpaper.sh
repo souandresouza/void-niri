@@ -1,5 +1,5 @@
 #!/bin/bash
-# ~/.config/scripts/random-wallpaper.sh
+# Sorteia e aplica um wallpaper (swaybg) e regenera o tema; suporta --restore no boot.
 #
 # Uso:
 #   random-wallpaper.sh            # sorteia e aplica um novo wallpaper (SUPER+H)

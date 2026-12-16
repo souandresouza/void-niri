@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# ~/.config/scripts/colors/qbittorrent-colors.sh
+# Gera tema do qBittorrent a partir da paleta do pywal.
 # Gera o tema do qBittorrent a partir da paleta pywal (tema de pasta).
 #
 # O qBittorrent le o tema SOMENTE na inicializacao (UIThemeManager no

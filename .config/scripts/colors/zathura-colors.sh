@@ -1,4 +1,5 @@
 #!/bin/bash
+# Gera o zathurarc (cores/fonte) a partir da paleta do pywal.
 
 COLORS_FILE="$HOME/.cache/wal/colors.css"
 ZATHURA_FILE=~/.config/zathura/zathurarc

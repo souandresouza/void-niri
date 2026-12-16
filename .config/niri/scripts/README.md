@@ -1,8 +1,10 @@
 # niri/scripts
 
-Scripts específicos do compositor Niri (dependem de `niri msg` / ambiente Niri).
+Scripts específicos do compositor Niri (usam `niri msg` / ambiente Niri).
 
-- `screenshot.sh` — screenshot via `niri msg action screenshot` (tela/janela/região).
-- `exit.sh` — menu de saída (bloquear, encerrar sessão, suspender, reiniciar, desligar).
-- `niri-keys.sh` — lista atalhos lendo `binds` do `config.kdl` (rofi/fuzzel).
-- `scratchpad.sh` — scratchpad simples (Niri não tem nativo): mostra/oculta app por app-id via `niri msg`.
+## Conteúdo
+
+- `exit.sh` — Menu de saída/sessão para Niri (usa niri msg / loginctl).
+- `niri-keys.sh` — Lista os atalhos do config.kdl do Niri em um menu (rofi/fuzzel).
+- `scratchpad.sh` — Scratchpad simples para Niri (mostra/oculta app por app-id).
+- `screenshot.sh` — Screenshot no Niri via `niri msg action screenshot` (tela/janela/região).

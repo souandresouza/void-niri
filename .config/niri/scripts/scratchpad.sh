@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Scratchpad simples para Niri (compatibilidade do ALT+Z do Mango).
+# Scratchpad simples para Niri (mostra/oculta app por app-id).
 #
 # Estratégia: marca a janela focada como "scratchpad" via arquivo de estado
 # (ID da janela) e move/mostra usando workspaces nomeados.

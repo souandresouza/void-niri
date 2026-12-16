@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Inicia o agente polkit disponível (para diálogos de autenticação).
 # polkit-agent.sh -- inicia o primeiro agente polkit disponível
 # =============================================================================
 #

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# =============================================================================
+# Inicia o watcher do cliphist (texto + imagens) uma única vez por sessão.
 # cliphist-start.sh -- inicia o watcher do cliphist uma vez por sessão
 # =============================================================================
 # O SUPER+V (clipboard.sh) lê o histórico do cliphist. Sem este watcher, nada
