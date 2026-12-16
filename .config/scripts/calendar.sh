@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Mostra o calendário do mês atual como notificação (notify-send).
 
 ano=$(date +%Y)
 mes=$(date +%m)

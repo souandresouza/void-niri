@@ -1,4 +1,5 @@
 #!/bin/bash
+# Captura uma região (grim+slurp) e abre no satty para anotar/salvar.
 BASE_DIR="$(xdg-user-dir PICTURES)/Screenshots"
 
 DATE=$(date +%d-%m-%Y)

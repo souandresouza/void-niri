@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Detecta e abre o primeiro emulador de terminal disponível no sistema.
 
 TERMINALS=(
   foot

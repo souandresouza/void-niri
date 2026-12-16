@@ -1,4 +1,5 @@
 #!/bin/sh
+# Gera a configuração de cores do mako a partir da paleta gerada pelo pywal.
 
 COLORS_FILE="$HOME/.cache/wal/colors.css"
 MAKO_FILE="$HOME/.config/mako/config"

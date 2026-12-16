@@ -1,4 +1,5 @@
 #!/bin/bash
+# Menu interativo (fzf) do histórico do cliphist para copiar ou apagar itens.
 
 cliphist list | fzf \
   --prompt=" Search clipboard: " \

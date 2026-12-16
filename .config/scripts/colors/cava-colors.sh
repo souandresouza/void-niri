@@ -1,4 +1,5 @@
 #!/bin/sh
+# Gera o tema de cores do cava a partir da paleta gerada pelo pywal (~/.cache/wal).
 
 COLORS_FILE="$HOME/.cache/wal/colors.css"
 CAVA_FILE="$HOME/.config/cava/themes/colors"

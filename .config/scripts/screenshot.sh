@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Captura de tela com grim+slurp (área/janela/full) e salva em ~/Imagens/Screenshots.
 set -euo pipefail
 
 # ========= CONFIG =========

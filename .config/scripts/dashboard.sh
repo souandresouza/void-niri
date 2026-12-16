@@ -1,4 +1,5 @@
 #!/bin/bash
+# Painel de terminal com status do sistema (bateria, rede, áudio, CPU/RAM etc.).
 
 tput civis
 trap "tput cnorm; tput clear; exit" EXIT INT TERM
