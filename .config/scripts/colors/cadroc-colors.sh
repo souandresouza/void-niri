@@ -8,11 +8,11 @@
 # — a unica variavel que o gtk.css usa. Sem esse arquivo o GTK reclama em todo
 # app: "Failed to import ... colors.css", e todo uso de @accent_color e ignorado.
 #
-# O accent vem do pywal (a cor mais saturada entre color1..color6, mesma regra do
-# swaync-colors.sh), entao acompanha o wallpaper junto com o resto do tema.
+# O accent vem do pywal (a cor mais saturada entre color1..color6), então
+# acompanha o wallpaper junto com o resto do tema.
 #
 # O estado (ACCENT_COLOR/FONT_FAMILY/FONT_SIZE) vai para state/state.env pela
-# theme_save_state(), que e a fonte de verdade do cadroc_theme.sh.
+# theme_save_state() (fonte de verdade do cadroc_theme.sh).
 
 COLORS_FILE="$HOME/.cache/wal/colors.css"
 THEME_LIB="$HOME/.config/scripts/cadroc_theme.sh"
@@ -105,8 +105,7 @@ mkdir -p "$THEME_RENDER_DIR"
 echo "✅ Cores do GTK atualizadas (accent: $accent)"
 echo "✅ Fonte do kitty aplicada: $FONT_FAMILY $FONT_SIZE"
 
-# O kitty so aplica fonte nova em processo vivo; recarrega pelas instancias
-# abertas em todos os sockets.
-if [[ -x "$HOME/.config/scripts/kitty-reload-colors" ]]; then
-    "$HOME/.config/scripts/kitty-reload-colors" && echo "✅ Kitty recarregado"
+# O kitty so aplica fonte nova em processo vivo; recarrega pelas instancias.
+if command -v kitty >/dev/null 2>&1; then
+    pkill -USR1 -x kitty 2>/dev/null && echo "✅ Kitty recarregado" || true
 fi

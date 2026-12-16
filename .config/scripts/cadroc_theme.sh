@@ -30,7 +30,7 @@ THEME_BTOP_DIR="${HOME}/.config/btop/themes"
 # Antes: THEME_LABWC_OVERRIDE=~/.themes/cadroclab/labwc/themerc
 
 # Default theme values.
-# A fonte e a mesma que o resto dos configs usa (waybar, swaync, rofi) e o
+# A fonte e a mesma que o resto dos configs usa (waybar, rofi) e o
 # tamanho 12 era o valor do kitty.conf antes de os dois campos passarem a vir
 # do theme/kitty-style.conf, renderizado pelo cadroc-colors.sh.
 THEME_DEFAULT_ACCENT="#ffffff"

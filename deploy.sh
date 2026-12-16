@@ -18,8 +18,8 @@
 # voltam no --pull; quando faltam em ~/.config são semeados a partir de
 # defaults/, e --generate os regenera com a paleta atual.
 #
-# --pull copia apenas os diretórios gerenciados, exceto wallpapers pessoais:
-# de ~/.config/wallpapers só o default-dark.png é versionado.
+# --pull copia apenas os diretórios/arquivos gerenciados, exceto wallpapers
+# pessoais: de ~/.config/wallpapers só o default-dark.png é versionado.
 # =============================================================================
 
 set -euo pipefail
@@ -29,11 +29,15 @@ CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/void-niri"
 TARGETS=(
     niri scripts rofi swayidle wallpapers
-    cava fastfetch kitty mako mpv swaylock swaync waybar zathura
+    cava fastfetch kitty mako mpv swaylock waybar zathura
+    xdg-desktop-portal-wlr autostart gtk-3.0 gtk-4.0 qt6ct nwg-look
 )
 
 # Arquivos soltos do $HOME versionados junto (fora de ~/.config).
 HOME_FILES=(.bashrc)
+
+# Arquivos soltos em ~/.config versionados (além dos diretórios em TARGETS).
+CONFIG_FILES=(mimeapps.list user-dirs.dirs user-dirs.locale)
 
 # Arquivos de tema gerados a partir do wallpaper (run-scripts.sh).
 # A fonte versionada fica em defaults/<app>/<arquivo>. O deploy nunca os copia
@@ -42,7 +46,6 @@ HOME_FILES=(.bashrc)
 GENERATED=(
     rofi/colors.rasi
     waybar/colors-waybar.css
-    swaync/colors-swaync.css
     kitty/colors-kitty.conf
     swaylock/config
     zathura/zathurarc
@@ -234,6 +237,38 @@ pull_home_file() {
     fi
 }
 
+pull_config_file() {
+    local name="$1"
+    local src="$CONFIG_DIR/$name"
+    local dst="$REPO_DIR/.config/$name"
+
+    [[ -f "$src" ]] || { warn "Arquivo não encontrado, ignorando: $src"; return; }
+
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+        log "Copiaria $src -> $dst"
+    else
+        mkdir -p "$(dirname "$dst")"
+        cp -p "$src" "$dst"
+        log "Copiado: $name"
+    fi
+}
+
+push_config_file() {
+    local name="$1"
+    local src="$REPO_DIR/.config/$name"
+    local dst="$CONFIG_DIR/$name"
+
+    [[ -f "$src" ]] || { warn "Arquivo não encontrado, ignorando: $src"; return; }
+
+    if [[ "$DRY_RUN" -eq 1 ]]; then
+        log "Copiaria $src -> $dst"
+    else
+        mkdir -p "$(dirname "$dst")"
+        cp -p "$src" "$dst"
+        log "Copiado: $name"
+    fi
+}
+
 push_home_file() {
     local name="$1"
     local src="$REPO_DIR/$name"
@@ -257,6 +292,14 @@ for target in "${TARGETS[@]}"; do
         pull_target "$target"
     else
         push_target "$target"
+    fi
+done
+
+for name in "${CONFIG_FILES[@]}"; do
+    if [[ "$MODE" == "pull" ]]; then
+        pull_config_file "$name"
+    else
+        push_config_file "$name"
     fi
 done
 

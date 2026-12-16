@@ -70,7 +70,7 @@ Liste as saídas detectadas e ajuste:
 
 ```sh
 niri msg outputs
-~/.config/scripts/detect-monitors.sh
+# ou: wlr-randr
 ```
 
 O Niri faz hot-reload do config ao salvar.
@@ -86,13 +86,11 @@ numlockx on   # XWayland
 
 ## Script que depende de Python
 
-`detect-keyboard.py` e o tema do Telegram usam Python 3:
+O gerador de tema do Telegram usa Python 3:
 
 ```sh
 sudo xbps-install -S python3
 ```
-
-`wl-find` (usado por alguns scripts legados) não é necessário no Niri.
 
 ## Rede / Wi-Fi
 

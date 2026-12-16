@@ -5,9 +5,11 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 ## O que tem aqui
 
 - `.config/niri/` — config do compositor Niri (`config.kdl`) e scripts específicos (`scripts/`: atalhos, menu de saída, screenshot, scratchpad).
-- `.config/scripts/` — scripts de utilidade da sessão (wallpaper/tema, lock/idle, screenshot/gravação, áudio/brilho/clipboard etc.). Veja `.config/scripts/README.md`.
+- `.config/scripts/` — scripts de utilidade da sessão (wallpaper/tema, lock/idle, screenshot/gravação, áudio/brilho/clipboard etc.). Veja `.config/scripts/README.md`.
 - `.config/scripts/colors/` — geradores de tema por app a partir da paleta do pywal (chamados pelo `run-scripts.sh`).
-- `.config/waybar/`, `rofi/`, `mako/`, `swaylock/`, `swayidle/`, `kitty/`, `cava/`, `fastfetch/`, `swaync/`, `zathura/`, `mpv/` — configs dos aplicativos.
+- `.config/waybar/`, `rofi/`, `mako/`, `swaylock/`, `swayidle/`, `kitty/`, `cava/`, `fastfetch/`, `zathura/`, `mpv/` — configs dos aplicativos.
+- `.config/xdg-desktop-portal-wlr/`, `autostart/`, `gtk-3.0/`, `gtk-4.0/`, `qt6ct/`, `nwg-look/` — portal/integração de desktop e aparência (GTK/Qt).
+- `.config/mimeapps.list`, `.config/user-dirs.*` — apps padrão e diretórios do usuário.
 - `.config/wallpapers/` — wallpapers versionados (padrão).
 - `defaults/` — temas/cores fallback semeados pelo deploy quando não há paleta gerada.
 - `etc/` — configs de sistema de referência (greetd, portals do Niri).
