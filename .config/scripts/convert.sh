@@ -326,6 +326,7 @@ convert_image_one() {
     local nframes="${IMG_FRAMES:-1}"
     local width="${IMG_W:-0}"
     local height="${IMG_H:-0}"
+    : "${width}" "${height}"
 
     local animated_target=0
     case "$target" in
@@ -723,7 +724,7 @@ probe_video_info() {
             height) VI_HEIGHT="$val" ;;
             pix_fmt) VI_PIXFMT="$val" ;;
             r_frame_rate) VI_FPS_RAW="$val" ;;
-            bit_rate) VI_BITRATE="$val" ;; # reservado para decisões futuras
+            bit_rate) VI_BITRATE="$val" ;;
         esac
     done < <(ffprobe -v error -select_streams v:0 \
         -show_entries stream=codec_name,width,height,pix_fmt,r_frame_rate,bit_rate \
@@ -746,6 +747,9 @@ probe_video_info() {
     mapfile -t VI_ACODECS < <(ffprobe -v error -select_streams a \
         -show_entries stream=codec_name -of csv=p=0 "$src" 2>/dev/null | sed '/^[[:space:]]*$/d')
     VI_ACOUNT=${#VI_ACODECS[@]}
+
+    # Reservados para decisões futuras/diagnóstico (evita warning SC2034).
+    : "${VI_WIDTH:=0}" "${VI_HEIGHT:=0}" "${VI_PIXFMT:=}" "${VI_BITRATE:=}" "${VI_FPS:=0}"
 
     [[ -n "$VI_VCODEC" ]]
 }
@@ -1059,7 +1063,7 @@ convert_video_one() {
             fi
 
             if [[ "${CV_HW:-0}" == "1" && "$(canon_codec "$video_encoder")" == "h264" ]]; then
-                if ffmpeg -hide_banner -encoders 2>/dev/null | grep -Fq 'h264_nvenc' &&
+                if grep -Fq 'h264_nvenc' < <(ffmpeg -hide_banner -encoders 2>/dev/null) &&
                     have nvidia-smi && nvidia-smi -L >/dev/null 2>&1 &&
                     ffmpeg -hide_banner -loglevel error -f lavfi -i color=size=64x64:rate=1 \
                         -frames:v 1 -c:v h264_nvenc -f null - >/dev/null 2>&1; then

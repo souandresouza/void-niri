@@ -175,7 +175,8 @@ pull_target() {
     fi
 
     local args=(-a "${GEN_ARGS[@]}" --itemize-changes
-        --exclude='*.bak-*' --exclude='*~' --exclude='*.tmp')
+        --exclude='*.bak-*' --exclude='*~' --exclude='*.tmp'
+        --exclude='__pycache__/' --exclude='*.pyc')
     [[ "$DRY_RUN" -eq 1 ]] && args+=(-n)
     [[ "$DRY_RUN" -eq 0 ]] && mkdir -p "$dst"
 

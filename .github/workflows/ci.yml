@@ -19,3 +19,6 @@ jobs:
 
       - name: ShellCheck (root scripts)
         run: shellcheck -x bootstrap.sh install.sh setup-root-void.sh deploy.sh check.sh
+
+      - name: ShellCheck (niri scripts)
+        run: shellcheck -x .config/niri/scripts/*.sh
