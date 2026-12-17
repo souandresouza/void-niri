@@ -120,12 +120,13 @@ Restaure apenas o que precisar (o backup guarda o estado anterior dos itens subs
 ## Verificação
 
 ```sh
-./check.sh              # sintaxe dos scripts
+./check.sh              # sintaxe de todos os scripts .sh
+./check.sh --shellcheck # sintaxe + ShellCheck dos scripts core (raiz + niri/scripts)
 ./check.sh --deps       # dependências do ambiente
-./check.sh --all        # sintaxe + shellcheck + deps
+./check.sh --all        # shellcheck (core) + deps
 ```
 
-CI: `.github/workflows/ci.yml` roda sintaxe e ShellCheck nos scripts raiz em push/PR.
+CI: `.github/workflows/ci.yml` roda `./check.sh --shellcheck` em push/PR.
 
 ## Licença
 
