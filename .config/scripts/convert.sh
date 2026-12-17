@@ -491,7 +491,7 @@ compute_image_out() {
         unique_path_var "$out"
         out="$CONVERT_REPLY"
     else
-        CONVERT_RESERVED[$out]=1
+        CONVERT_RESERVED["$out"]=1
     fi
     CONVERT_REPLY="$out"
 }
@@ -723,7 +723,7 @@ probe_video_info() {
             height) VI_HEIGHT="$val" ;;
             pix_fmt) VI_PIXFMT="$val" ;;
             r_frame_rate) VI_FPS_RAW="$val" ;;
-            bit_rate) VI_BITRATE="$val" ;;
+            bit_rate) VI_BITRATE="$val" ;; # reservado para decisões futuras
         esac
     done < <(ffprobe -v error -select_streams v:0 \
         -show_entries stream=codec_name,width,height,pix_fmt,r_frame_rate,bit_rate \
@@ -739,6 +739,8 @@ probe_video_info() {
             if (a[2] && a[2] > 0) printf "%.3f", a[1] / a[2];
             else printf "%.3f", r;
         }')
+    else
+        VI_FPS=0
     fi
 
     mapfile -t VI_ACODECS < <(ffprobe -v error -select_streams a \
@@ -1057,7 +1059,7 @@ convert_video_one() {
             fi
 
             if [[ "${CV_HW:-0}" == "1" && "$(canon_codec "$video_encoder")" == "h264" ]]; then
-                if ffmpeg -hide_banner -encoders 2>/dev/null | grep -q 'h264_nvenc' &&
+                if ffmpeg -hide_banner -encoders 2>/dev/null | grep -Fq 'h264_nvenc' &&
                     have nvidia-smi && nvidia-smi -L >/dev/null 2>&1 &&
                     ffmpeg -hide_banner -loglevel error -f lavfi -i color=size=64x64:rate=1 \
                         -frames:v 1 -c:v h264_nvenc -f null - >/dev/null 2>&1; then
@@ -1180,7 +1182,7 @@ compute_video_out() {
         unique_path_var "$out"
         out="$CONVERT_REPLY"
     else
-        CONVERT_RESERVED[$out]=1
+        CONVERT_RESERVED["$out"]=1
     fi
     CONVERT_REPLY="$out"
     CONVERT_MODE="$mode"
@@ -1505,7 +1507,7 @@ compute_frames_out() {
         done
         out="$out-$i"
     fi
-    CONVERT_RESERVED[$out]=1
+    CONVERT_RESERVED["$out"]=1
     CONVERT_REPLY="$out"
 }
 
