@@ -17,7 +17,7 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 - `etc/` — configs de sistema de referência (greetd, portals do Niri).
 - `deploy.sh` — sincroniza repo <-> `~/.config` (com backup).
 - `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, D-Bus da sessão, serviços runit. (`setup-void.sh` é alias de compatibilidade; não ativa autologin por padrão).
-- `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo).
+- `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo). `install.sh` pode instalar pacotes, aplicar deploy e ajustes de sistema (`--all`).
 - `check.sh` — valida sintaxe dos scripts e dependências.
 - `void_install_pkgs.txt` / `void_install_guide.md` — pacotes e guia de instalação (XBPS).
 
@@ -43,6 +43,8 @@ sudo xbps-install -S git rsync niri xwayland-satellite Waybar rofi mako swaylock
 #    Opcional: passe seu usuário (personaliza autologin apenas se ele estiver configurado).
 sudo ./setup-root-void.sh "$USER"
 ```
+
+Alternativa (orquestrador, após revisar): `sudo sh ./install.sh --all $USER` (pkgs + deploy + ajustes de sistema).
 
 Depois faça logoff e entre na sessão **Niri** pelo greetd.
 
@@ -122,6 +124,8 @@ Restaure apenas o que precisar (o backup guarda o estado anterior dos itens subs
 ./check.sh --deps       # dependências do ambiente
 ./check.sh --all        # sintaxe + shellcheck + deps
 ```
+
+CI: `.github/workflows/ci.yml` roda sintaxe e ShellCheck nos scripts raiz em push/PR.
 
 ## Licença
 
