@@ -39,9 +39,11 @@ xargs -a void_install_pkgs.txt xbps-install -Suy
 ln -s /etc/sv/dbus /var/service/
 ln -s /etc/sv/elogind /var/service/
 ln -s /etc/sv/NetworkManager /var/service/
-ln -s /etc/sv/greetd /var/service/        # se usar greetd/tuigreet
+ln -s /etc/sv/greetd /var/service/        # login via greetd/tuigreet
 ln -s /etc/sv/polkitd /var/service/
 ```
+
+> O `setup-root-void.sh` (passo 5) também habilita esses serviços de forma idempotente.
 
 ## 5) Sessão Niri com D-Bus
 
@@ -49,11 +51,12 @@ O Niri (e portais/mako/pipewire) precisa de um barramento de sessão. Use o
 wrapper instalado pelo `setup-root-void.sh`, que cria a sessão:
 
 ```sh
-sudo ./setup-root-void.sh
+sudo ./setup-root-void.sh "$USER"
 ```
 
 Isso grava `/usr/share/wayland-sessions/niri.desktop` com
-`Exec=dbus-run-session -- niri --session` e protege contra sobrescrita.
+`Exec=dbus-run-session -- niri --session`, configura o greetd/tuigreet e protege
+contra sobrescrita. O autologin inicial fica desativado por padrão (veja `etc/greetd/config.toml`).
 
 ## 6) Deploy dos dotfiles
 
@@ -68,6 +71,8 @@ Como usuário normal:
 Para screencast no Niri, prefira o portal GNOME. Referência em
 `etc/xdg/xdg-desktop-portal/niri-portals.conf` (copie para
 `~/.config/xdg-desktop-portal/niri-portals.conf` ou `/etc/xdg/xdg-desktop-portal/`).
+
+> Login/greeter: o stack padrão é **greetd + tuigreet** (não SDDM). O `setup-root-void.sh` configura o greetd; não baixa binário de tuigreet da internet (use o pacote do Void ou `./bin/tuigreet` verificado).
 
 ## 8) Verificação
 

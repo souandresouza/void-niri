@@ -2,6 +2,8 @@
 
 Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para reproduzir o ambiente.
 
+![Screenshot do ambiente Niri + Waybar](screenshots/niri-waybar.png)
+
 ## O que tem aqui
 
 - `.config/niri/` — config do compositor Niri (`config.kdl`) e scripts específicos (`scripts/`: atalhos, menu de saída, screenshot, scratchpad).
@@ -14,7 +16,7 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 - `defaults/` — temas/cores fallback semeados pelo deploy quando não há paleta gerada.
 - `etc/` — configs de sistema de referência (greetd, portals do Niri).
 - `deploy.sh` — sincroniza repo <-> `~/.config` (com backup).
-- `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, D-Bus da sessão, serviços runit. (`setup-void.sh` é alias de compatibilidade).
+- `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, D-Bus da sessão, serviços runit. (`setup-void.sh` é alias de compatibilidade; não ativa autologin por padrão).
 - `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo).
 - `check.sh` — valida sintaxe dos scripts e dependências.
 - `void_install_pkgs.txt` / `void_install_guide.md` — pacotes e guia de instalação (XBPS).
@@ -24,7 +26,11 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 > **Segurança:** `bootstrap.sh`/`install.sh` executam ajustes como **root**. Revise os scripts antes de rodar como root. Para clonar sem executar nada automaticamente: `sh bootstrap.sh --clone-only`.
 
 ```sh
-# 1) Pacotes (ajuste conforme necessário)
+# 0) (opção segura) clonar e revisar antes de executar qualquer script como root
+# sh bootstrap.sh --clone-only
+# less ~/void-niri/install.sh ~/void-niri/setup-root-void.sh
+
+# 1) Pacotes (ajuste conforme necessário; lista completa em void_install_pkgs.txt)
 sudo xbps-install -S git rsync niri xwayland-satellite Waybar rofi mako swaylock swayidle swaybg \
   grim slurp satty wl-clipboard cliphist wlsunset brightnessctl playerctl gpu-screen-recorder \
   xdg-desktop-portal xdg-desktop-portal-gnome xdg-desktop-portal-gtk pipewire wireplumber \
@@ -34,11 +40,28 @@ sudo xbps-install -S git rsync niri xwayland-satellite Waybar rofi mako swaylock
 ./deploy.sh
 
 # 3) Ajustes de sistema (root): greetd/tuigreet + sessão niri (D-Bus) + serviços runit
-#    Passe seu usuário para personalizar o autologin inicial do greetd (opcional).
+#    Opcional: passe seu usuário (personaliza autologin apenas se ele estiver configurado).
 sudo ./setup-root-void.sh "$USER"
 ```
 
 Depois faça logoff e entre na sessão **Niri** pelo greetd.
+
+## Atalhos principais (Niri)
+
+- `Super+Return` — terminal (`kitty`)
+- `Super+D` — launcher (`rofi`)
+- `Super+B` — navegador (`firefox`)
+- `Super+E` — arquivos (`thunar`)
+- `Super+Q` — fechar janela
+- `Super+F` — maximizar coluna / `Super+Shift+F` — fullscreen
+- `Super+1..9` — workspaces
+- `Alt+Z` — scratchpad (toggle)
+- `Super+W` / `Super+Shift+W` — escolher wallpaper / aleatório (tema)
+- `Print` / `Shift+Print` / `Ctrl+Print` — screenshot (região / tela / janela)
+- `Super+Shift+E` — menu de saída
+- `Super+Shift+?` — lista de atalhos
+
+Fonte de verdade: `~/.config/niri/config.kdl` (carrega hot-reload ao salvar).
 
 ### Sobre o `tuigreet`
 
@@ -55,7 +78,19 @@ O `setup-root-void.sh` configura o greetd para usar o `tuigreet`, mas **não bai
 
 Backups ficam em `~/.cache/void-niri/backups/<timestamp>/`.
 
-> **Nota sobre `--prune`:** remove do destino arquivos que não existem mais no repo (exceto `wallpapers`, que nunca é podado). Arquivos **substituídos** são backupados; arquivos **removidos por prune** não têm cópia automática — use `--dry-run` antes para revisar o que seria apagado.
+> **Nota sobre `--prune`:** remove do destino arquivos que não existem mais no repo (exceto `wallpapers`, que nunca é podado). Como o deploy usa `rsync --backup`, arquivos substituídos/removidos vão para o backup da execução — ainda assim use `--dry-run` antes para revisar o que seria apagado.
+
+### Recuperar backup
+
+```sh
+# listar backups
+ls -la ~/.cache/void-niri/backups/
+
+# restaurar (exemplo): copiar um arquivo/dir de volta para ~/.config
+cp -a ~/.cache/void-niri/backups/<timestamp>/waybar ~/.config/
+```
+
+Restaure apenas o que precisar (o backup guarda o estado anterior dos itens substituídos naquela execução).
 
 ## Notas (Niri)
 
@@ -78,6 +113,14 @@ Backups ficam em `~/.cache/void-niri/backups/<timestamp>/`.
 ├── deploy.sh
 ├── setup-root-void.sh
 └── void_install_pkgs.txt
+```
+
+## Verificação
+
+```sh
+./check.sh              # sintaxe dos scripts
+./check.sh --deps       # dependências do ambiente
+./check.sh --all        # sintaxe + shellcheck + deps
 ```
 
 ## Licença

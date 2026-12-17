@@ -1,0 +1,21 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Syntax check (all shell scripts)
+        run: ./check.sh
+
+      - name: ShellCheck (root scripts)
+        run: shellcheck -x bootstrap.sh install.sh setup-root-void.sh deploy.sh check.sh

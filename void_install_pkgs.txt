@@ -131,7 +131,7 @@ rsync
 rust
 satty
 scrcpy
-sddm
+greetd
 shellcheck
 shfmt
 slurp
@@ -154,6 +154,7 @@ tlp
 tree
 ttf-opensans
 tty-clock
+tuigreet
 tumbler
 udiskie
 ufw

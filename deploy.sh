@@ -260,13 +260,28 @@ push_config_file() {
 
     [[ -f "$src" ]] || { warn "Arquivo não encontrado, ignorando: $src"; return; }
 
+    # Remove symlink antigo para não seguir link e sobrescrever alvo fora do esperado.
+    if [[ -L "$dst" ]]; then
+        if [[ "$DRY_RUN" -eq 1 ]]; then
+            log "Removeria o symlink: $dst"
+            return
+        fi
+        prepare_backup_dir
+        mkdir -p "$BACKUP_ROOT/config"
+        mv "$dst" "$BACKUP_ROOT/config/$(basename "$name").symlink"
+        log "Symlink removido: $dst (guardado em $BACKUP_ROOT/config/)"
+    fi
+
     if [[ "$DRY_RUN" -eq 1 ]]; then
         log "Copiaria $src -> $dst"
-    else
-        mkdir -p "$(dirname "$dst")"
-        cp -p "$src" "$dst"
-        log "Copiado: $name"
+        return
     fi
+    prepare_backup_dir
+    mkdir -p "$BACKUP_ROOT/config"
+    [[ -f "$dst" ]] && cp -p "$dst" "$BACKUP_ROOT/config/$(basename "$name")"
+    mkdir -p "$(dirname "$dst")"
+    cp -p "$src" "$dst"
+    log "Copiado: $name"
 }
 
 push_home_file() {
@@ -275,6 +290,18 @@ push_home_file() {
     local dst="$HOME/$name"
 
     [[ -f "$src" ]] || { warn "Arquivo não encontrado, ignorando: $src"; return; }
+
+    # Remove symlink antigo para não seguir link e sobrescrever alvo fora do esperado.
+    if [[ -L "$dst" ]]; then
+        if [[ "$DRY_RUN" -eq 1 ]]; then
+            log "Removeria o symlink: $dst"
+            return
+        fi
+        prepare_backup_dir
+        mkdir -p "$BACKUP_ROOT/home"
+        mv "$dst" "$BACKUP_ROOT/home/${name}.symlink"
+        log "Symlink removido: $dst (guardado em $BACKUP_ROOT/home/)"
+    fi
 
     if [[ "$DRY_RUN" -eq 1 ]]; then
         log "Copiaria $src -> $dst"

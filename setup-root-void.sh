@@ -59,24 +59,20 @@ if [[ -n "$GREETD_CONFIG_SRC" ]]; then
     tmp_config="$(mktemp)"
     cp "$GREETD_CONFIG_SRC" "$tmp_config"
     # Personaliza o autologin inicial (evita usuário hardcoded do repo).
-    if [[ -n "$TARGET_USER" && "$TARGET_USER" != "root" ]] && id "$TARGET_USER" >/dev/null 2>&1; then
-        if grep -q '^user = "andre"$' "$tmp_config"; then
+    # Só mexe se houver um bloco initial_session ativo; não ativa autologin por padrão.
+    if grep -q '^user = "andre"$' "$tmp_config"; then
+        if [[ -n "$TARGET_USER" && "$TARGET_USER" != "root" ]] && id "$TARGET_USER" >/dev/null 2>&1; then
             sed -i "s/^user = \"andre\"$/user = \"${TARGET_USER}\"/" "$tmp_config"
-        elif ! grep -q '^\[initial_session\]$' "$tmp_config"; then
-            cat >> "$tmp_config" <<EOF_INNER
-
-[initial_session]
-command = "dbus-run-session -- niri --session"
-user = "${TARGET_USER}"
-EOF_INNER
+            echo "     initial_session user: $TARGET_USER"
+        else
+            # Sem usuário alvo confiável: remove o autologin legado para não apontar para "andre".
+            sed -i '/^\[initial_session\]$/,/^user = "andre"$/d' "$tmp_config"
+            echo "     initial_session legado removido (passe o usuário: sudo ./setup-root-void.sh <usuario>)"
         fi
-        echo "     initial_session user: $TARGET_USER"
-    elif grep -q '^user = "andre"$' "$tmp_config"; then
-        # Sem usuário alvo confiável: remove o autologin legado para não apontar para "andre".
-        sed -i '/^\[initial_session\]$/,/^user = "andre"$/d' "$tmp_config"
-        echo "     initial_session removido (passe o usuário: sudo ./setup-root-void.sh <usuario>)"
+    elif grep -q '^\[initial_session\]$' "$tmp_config"; then
+        echo "     initial_session mantido (já configurado)"
     else
-        echo "     sem autologin inicial (passe o usuário para habilitar: sudo ./setup-root-void.sh <usuario>)"
+        echo "     sem autologin inicial (opcional: descomente em /etc/greetd/config.toml)"
     fi
     install -m 0644 "$tmp_config" /etc/greetd/config.toml
     rm -f "$tmp_config"

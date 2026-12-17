@@ -26,7 +26,11 @@ fi
 
 if [ -d "$DEST/.git" ]; then
     printf '[void] atualizando %s\n' "$DEST"
-    (cd "$DEST" && git pull --ff-only)
+    if ! (cd "$DEST" && git pull --ff-only); then
+        printf '[void] ERRO: nao foi possivel atualizar (git pull --ff-only).\n' >&2
+        printf '[void] Verifique se ha alteracoes locais em %s e resolva antes de continuar.\n' "$DEST" >&2
+        exit 1
+    fi
 else
     printf '[void] clonando para %s\n' "$DEST"
     git clone "$REPO_URL" "$DEST"
