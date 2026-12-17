@@ -14,7 +14,8 @@
 #   2. verifica/instala o tuigreet
 #   3. configura o greetd para abrir o Niri via tuigreet
 #   4. faz a sessão do niri subir dentro de um D-Bus de sessão
-#   5. sobe os serviços runit (dbus, greetd, elogind, polkitd, NetworkManager)
+#   5. instala config de portal do Niri (screencast)
+#   6. sobe os serviços runit (dbus, greetd, elogind, polkitd, NetworkManager)
 # =============================================================================
 
 set -euo pipefail
@@ -30,10 +31,10 @@ else
     GREETD_CONFIG_SRC=""
 fi
 
-echo "==> 1/5  /tmp"
+echo "==> 1/6  /tmp"
 chmod 1777 /tmp
 
-echo "==> 2/5  tuigreet"
+echo "==> 2/6  tuigreet"
 mkdir -p /usr/local/bin
 if [[ -f "$REPO_DIR/bin/tuigreet" ]]; then
     install -m 0755 "$REPO_DIR/bin/tuigreet" /usr/local/bin/tuigreet
@@ -53,7 +54,7 @@ EOF
     exit 1
 fi
 
-echo "==> 3/5  greetd"
+echo "==> 3/6  greetd"
 mkdir -p /etc/greetd
 if [[ -n "$GREETD_CONFIG_SRC" ]]; then
     tmp_config="$(mktemp)"
@@ -80,7 +81,7 @@ else
     echo "     config do greetd não encontrada no repo; mantendo a atual."
 fi
 
-echo "==> 4/5  sessão niri com D-Bus"
+echo "==> 4/6  sessão niri com D-Bus"
 # Sem isso o compositor sobe sem barramento de sessão e mako/portais/polkit não
 # funcionam. dbus-run-session cria um bus dedicado e exporta as variáveis
 # para o compositor e todos os filhos.
@@ -98,7 +99,17 @@ mkdir -p /etc/xbps.d
 printf 'noextract=/usr/share/wayland-sessions/niri.desktop\n' \
     > /etc/xbps.d/10-niri-session.conf
 
-echo "==> 5/5  serviços runit"
+echo "==> 5/6  portals (xdg-desktop-portal)"
+PORTALS_SRC="$REPO_DIR/etc/xdg/xdg-desktop-portal/niri-portals.conf"
+if [[ -f "$PORTALS_SRC" ]]; then
+    mkdir -p /etc/xdg/xdg-desktop-portal
+    install -m 0644 "$PORTALS_SRC" /etc/xdg/xdg-desktop-portal/niri-portals.conf
+    echo "     ok: /etc/xdg/xdg-desktop-portal/niri-portals.conf"
+else
+    echo "     config de portals não encontrada no repo; mantendo a atual."
+fi
+
+echo "==> 6/6  serviços runit"
 mkdir -p /var/service
 for svc in dbus greetd elogind polkitd NetworkManager; do
     if [[ -d "/etc/sv/$svc" ]]; then

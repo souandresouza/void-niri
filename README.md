@@ -39,7 +39,7 @@ sudo xbps-install -S git rsync niri xwayland-satellite Waybar rofi mako swaylock
 # 2) Deploy dos dotfiles para ~/.config
 ./deploy.sh
 
-# 3) Ajustes de sistema (root): greetd/tuigreet + sessão niri (D-Bus) + serviços runit
+# 3) Ajustes de sistema (root): greetd/tuigreet + sessão niri (D-Bus) + portal + serviços runit
 #    Opcional: passe seu usuário (personaliza autologin apenas se ele estiver configurado).
 sudo ./setup-root-void.sh "$USER"
 ```
@@ -99,7 +99,7 @@ Restaure apenas o que precisar (o backup guarda o estado anterior dos itens subs
 - Config principal: `~/.config/niri/config.kdl` (hot-reload ao salvar).
 - Scripts exclusivos do Niri: `~/.config/niri/scripts/` (screenshot adaptado ao `niri msg`, menu de saída, listagem de atalhos, scratchpad simples).
 - Scratchpad: `Alt+Z` usa `~/.config/niri/scripts/scratchpad.sh` (niri não tem scratchpad nativo; dá para trocar por `niri-scratchpad`).
-- Screencast/portal: prefira `xdg-desktop-portal-gnome` na sessão Niri (`etc/xdg/xdg-desktop-portal/niri-portals.conf` como referência).
+- Screencast/portal: prefira `xdg-desktop-portal-gnome` na sessão Niri. Referência em `etc/xdg/xdg-desktop-portal/niri-portals.conf` (o `setup-root-void.sh` instala em `/etc/xdg/xdg-desktop-portal/`).
 - A Waybar usa módulos `niri/workspaces` e `niri/window`.
 
 ## Estrutura
