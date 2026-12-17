@@ -48,6 +48,7 @@ GENERATED=(
     waybar/colors-waybar.css
     kitty/colors-kitty.conf
     swaylock/config
+    mako/config
     zathura/zathurarc
     cava/themes/colors
 )

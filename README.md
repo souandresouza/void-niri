@@ -13,7 +13,7 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 - `.config/xdg-desktop-portal-wlr/`, `autostart/`, `gtk-3.0/`, `gtk-4.0/`, `qt6ct/`, `nwg-look/` — portal/integração de desktop e aparência (GTK/Qt).
 - `.config/mimeapps.list`, `.config/user-dirs.*` — apps padrão e diretórios do usuário.
 - `.config/wallpapers/` — wallpapers versionados (padrão).
-- `defaults/` — temas/cores fallback semeados pelo deploy quando não há paleta gerada.
+- `defaults/` — temas/cores fallback semeados pelo deploy quando não há paleta gerada (inclui mako/waybar/rofi/kitty/swaylock/zathura/cava).
 - `etc/` — configs de sistema de referência (greetd, portals do Niri).
 - `deploy.sh` — sincroniza repo <-> `~/.config` (com backup).
 - `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, D-Bus da sessão, serviços runit. (`setup-void.sh` é alias de compatibilidade; não ativa autologin por padrão).
