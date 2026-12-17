@@ -136,7 +136,8 @@ push_target() {
         err "$dst existe e não é um diretório"
     fi
 
-    local args=(-a "${GEN_ARGS[@]}" --backup --backup-dir="$BACKUP_ROOT/$name" --itemize-changes)
+    local args=(-a "${GEN_ARGS[@]}" --backup --backup-dir="$BACKUP_ROOT/$name" --itemize-changes
+        --exclude='__pycache__/' --exclude='*.pyc')
     [[ "$DRY_RUN" -eq 1 ]] && args+=(-n)
     # wallpapers nunca são podados: a pasta pode conter imagens pessoais.
     [[ "$PRUNE" -eq 1 && "$name" != "wallpapers" ]] && args+=(--delete)

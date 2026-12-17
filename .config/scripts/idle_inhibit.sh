@@ -4,6 +4,7 @@
 # The main core is in swayidle, this script return value is used to determine
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=.config/scripts/cadroc_theme.sh
 source "$SCRIPT_DIR/cadroc_theme.sh"
 STATE_FILE="$STATE_DIR/idle_inhibit"
 
