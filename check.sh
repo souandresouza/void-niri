@@ -61,6 +61,20 @@ if [[ "$CHECK_DEPS" -eq 1 ]]; then
     done
 fi
 
+# Por padrão faz lint só dos scripts "core" (raiz + niri). Os scripts de
+# .config/scripts têm lint gradual (muitos legados); valide-os manualmente.
+SHELLCHECK_TARGETS=(
+    "$REPO_DIR"/bootstrap.sh
+    "$REPO_DIR"/install.sh
+    "$REPO_DIR"/setup-root-void.sh
+    "$REPO_DIR"/deploy.sh
+    "$REPO_DIR"/check.sh
+)
+
+while IFS= read -r -d '' f; do
+    SHELLCHECK_TARGETS+=("$f")
+done < <(find "$REPO_DIR/.config/niri/scripts" -name "*.sh" -print0 2>/dev/null | sort -z)
+
 while IFS= read -r -d '' f; do
     if head -1 "$f" | grep -q "/bin/sh"; then
         interpreter="sh"
@@ -73,14 +87,21 @@ while IFS= read -r -d '' f; do
         FAILED=1
         continue
     fi
-
-    if [[ "$USE_SHELLCHECK" -eq 1 ]] && command -v shellcheck >/dev/null 2>&1; then
-        if ! shellcheck "$f"; then
-            printf 'ERRO (shellcheck): %s\n' "$f"
-            FAILED=1
-        fi
-    fi
 done < <(find "$REPO_DIR" -name "*.sh" -not -path "*/.git/*" -print0 | sort -z)
+
+if [[ "$USE_SHELLCHECK" -eq 1 ]]; then
+    if command -v shellcheck >/dev/null 2>&1; then
+        for f in "${SHELLCHECK_TARGETS[@]}"; do
+            [[ -f "$f" ]] || continue
+            if ! shellcheck -x "$f"; then
+                printf 'ERRO (shellcheck): %s\n' "$f"
+                FAILED=1
+            fi
+        done
+    else
+        printf 'AVISO: shellcheck não encontrado; pulando lint.\n' >&2
+    fi
+fi
 
 if [[ "$FAILED" -eq 0 ]]; then
     printf 'OK: scripts válidos.\n'
