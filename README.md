@@ -80,7 +80,7 @@ O `setup-root-void.sh` configura o greetd para usar o `tuigreet`, mas **não bai
 
 Backups ficam em `~/.cache/void-niri/backups/<timestamp>/`.
 
-> **Nota sobre `--prune`:** remove do destino arquivos que não existem mais no repo (exceto `wallpapers`, que nunca é podado). Como o deploy usa `rsync --backup`, arquivos substituídos/removidos vão para o backup da execução — ainda assim use `--dry-run` antes para revisar o que seria apagado.
+> **Nota sobre `--prune`:** remove do destino arquivos que não existem mais no repo (exceto `wallpapers`, que nunca é podado). O deploy usa `rsync --backup`, então arquivos substituídos (e também os removidos pelo `--prune`) ficam guardados no backup da execução — ainda assim use `--dry-run` antes para revisar.
 
 ### Recuperar backup
 
