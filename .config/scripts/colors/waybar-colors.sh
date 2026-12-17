@@ -119,37 +119,11 @@ cal_weeks=$(pick_color 3.0 "$color8" "$color7" "$foreground")
 cal_weekdays=$(pick_color 3.0 "$color1" "$color8" "$color7" "$foreground")
 cal_today=$(pick_color 4.5 "$color5" "$color7" "$foreground")
 
-# O calendário do relógio usa os mesmos tokens da paleta, mas em hex fixo dentro
-# do config.jsonc da Waybar. Atualiza só os cinco campos do calendário,
-# preservando o restante do arquivo e as permissões originais.
-update_calendar_colors() {
-    [ -f "$CALENDAR_FILE" ] || return 0
-
-    tmp="$(mktemp "${CALENDAR_FILE}.XXXXXX")" || return 1
-
-    if ! sed \
-        -e "/\"months\":/s|color='#[0-9a-fA-F]\{6\}'|color='$cal_months'|" \
-        -e "/\"days\":/s|color='#[0-9a-fA-F]\{6\}'|color='$cal_days'|" \
-        -e "/\"weeks\":/s|color='#[0-9a-fA-F]\{6\}'|color='$cal_weeks'|" \
-        -e "/\"weekdays\":/s|color='#[0-9a-fA-F]\{6\}'|color='$cal_weekdays'|" \
-        -e "/\"today\":/s|color='#[0-9a-fA-F]\{6\}'|color='$cal_today'|" \
-        "$CALENDAR_FILE" > "$tmp"; then
-        rm -f "$tmp"
-        echo "ERRO: não foi possível atualizar o calendário em $CALENDAR_FILE" >&2
-        return 1
-    fi
-
-    if cmp -s "$CALENDAR_FILE" "$tmp"; then
-        rm -f "$tmp"
-        echo "ℹ️  Calendário da Waybar já está com a paleta atual"
-    else
-        cat "$tmp" > "$CALENDAR_FILE"
-        rm -f "$tmp"
-        echo "✅ Cores do calendário atualizadas em $CALENDAR_FILE"
-    fi
-}
-
-update_calendar_colors
+# O calendário do relógio usa cores hex fixas no config.jsonc (pango não lê
+# variáveis CSS da Waybar). Não mutamos config.jsonc aqui para evitar drift no
+# repo: o config.jsonc fica estrutural/estável e as cores da barra vêm de
+# colors-waybar.css. Se quiser tematizar o calendário, ajuste manualmente em
+# ~/.config/waybar/config.jsonc.
 
 # Recarrega a Waybar se estiver em execução
 if pgrep -x waybar >/dev/null 2>&1; then
