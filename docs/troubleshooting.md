@@ -136,6 +136,7 @@ echo "$DBUS_SESSION_BUS_ADDRESS"                    # bus de sessão
 ```
 
 Para validar apenas as configurações e scripts, rode
-`./validate-configs.sh --installed`. Para drivers/firmware, múltiplos
-monitores, HiDPI e problemas ao suspender/retomar, veja
+`./validate-configs.sh --installed`. O `doctor.sh` também separa driver
+instalado, módulo carregado, renderizador, sessão Wayland e Niri com
+aceleração; veja a matriz e a explicação das camadas em
 [`hardware.md`](hardware.md).

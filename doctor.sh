@@ -11,13 +11,16 @@
 # (niri validate + estrutura + spawns), configurações da Waybar/Rofi/greetd/
 # portais/autostart, sintaxe dos scripts e smoke tests (--help), comandos
 # críticos, serviços runit habilitados/ativos, D-Bus de sessão, PipeWire,
-# portal configurado e sincronização repo x ambiente instalado.
+# portal configurado, divergências repo x instalado e as cinco camadas
+# gráficas (driver instalado, módulo do kernel, renderizador, Wayland e Niri
+# com aceleração). Camadas sem evidência ficam como AVISO/ERRO, nunca OK.
 #
 # Código de saída: 0 se nenhum ERRO (avisos são permitidos); 1 caso contrário.
 #
 # Variáveis de ambiente (testes):
-#   VOID_NIRI_ROOT=<dir>          raiz para caminhos de sistema (/var/service, /etc)
-#   VOID_NIRI_DEPS_MANIFEST=<f>   manifesto de dependências alternativo
+#   VOID_NIRI_ROOT=<dir>           raiz para caminhos de sistema (/var/service, /etc)
+#   VOID_NIRI_HW_ROOT=<dir>        raiz para caminhos de hardware (/sys)
+#   VOID_NIRI_DEPS_MANIFEST=<f>    manifesto de dependências alternativo
 # =============================================================================
 
 set -u
@@ -26,6 +29,8 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}"
 ROOT="${VOID_NIRI_ROOT:-}"
 ROOT="${ROOT%/}"
+HW_ROOT="${VOID_NIRI_HW_ROOT:-}"
+HW_ROOT="${HW_ROOT%/}"
 MANIFEST="${VOID_NIRI_DEPS_MANIFEST:-$REPO_DIR/tests/deps-manifest.tsv}"
 
 ERRORS=0
@@ -42,7 +47,7 @@ fail() {
 }
 
 usage() {
-    sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# *//'
+    sed -n '2,25p' "${BASH_SOURCE[0]}" | sed 's/^# *//'
     exit 0
 }
 
@@ -139,7 +144,13 @@ else
     fail "portal do Niri ausente: $PORTAL_CONF (rode sudo ./setup-root-void.sh)"
 fi
 
-# 6. Validação ampliada de configurações, scripts e comandos críticos.
+# 6. Camadas gráficas: driver instalado, módulo do kernel, renderizador,
+#    sessão Wayland e Niri com aceleração (cada camada reportada à parte).
+# shellcheck source=lib/doctor-hardware.sh
+source "$REPO_DIR/lib/doctor-hardware.sh"
+doctor_hardware_layers
+
+# 7. Validação ampliada de configurações, scripts e comandos críticos.
 #    Inclui Waybar JSONC/CSS, Rofi, greetd, portais, autostart, spawns/startups
 #    do config.kdl (análise shell mais robusta), sintaxe e smoke tests.
 VCFG_CONFIG_DIR="$CONFIG_DIR"
@@ -150,7 +161,7 @@ VCFG_PY="$REPO_DIR/lib/validate-configs.py"
 source "$REPO_DIR/lib/validate-configs.sh"
 validate_configs || true
 
-# 7. Divergência entre repositório e ambiente instalado (amostra principal).
+# 8. Divergência entre repositório e ambiente instalado (amostra principal).
 drift_found=0
 missing_installed=0
 

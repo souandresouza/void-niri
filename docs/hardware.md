@@ -8,6 +8,74 @@ comentado em `~/.config/niri/config.kdl`): o Niri detecta as saídas
 automaticamente. Os exemplos abaixo são para ajustar modo, posição e escala
 quando necessário.
 
+## Matriz de compatibilidade testada
+
+Legenda: **fixture** = teste automatizado com `/sys`, `/proc` e comandos
+simulados (sem GPU/display real); **hardware real** = execução observada em
+máquina física. Uma linha com apenas fixtures **não** significa suporte
+validado em hardware.
+
+| GPU / pilha | Pré-voo (`detect-hardware.sh`) | Camadas do `doctor.sh` | Sessão Niri real | Situação |
+| --- | --- | --- | --- | --- |
+| AMD (`amdgpu`, `mesa-dri`, `linux-firmware-amd`) | Fixture + ambiente de referência | Fixture das 5 camadas (inclui renderizador) | Sim — Radeon 610M com `amdgpu` e `niri msg outputs` ativo | **Plataforma de referência** |
+| Intel (`i915`/`xe`, `mesa-dri`, `linux-firmware-intel`) | Fixture | Fixture das camadas 1–2 (Intel) | Não testada | Não validada em hardware real |
+| NVIDIA proprietária (`nvidia`/`nvidia-dkms`, nonfree) | Fixture (detecção PCI + aviso nonfree) | Fixture (pacote `nvidia` e módulo `nvidia`) | Não testada | **Não validada em hardware real** |
+| NVIDIA `nouveau`/Mesa (`mesa-dri`, `linux-firmware-nvidia`) | Fixture (detecção PCI) | Fixture das camadas 1–2 | Não testada | Não validada em hardware real |
+| VirtIO / VMware | Fixture (fallback DRM) | Regras de pacote/módulo presentes | Não testada | Detecção testada; execução gráfica não validada |
+
+Observações importantes:
+
+- O ambiente de referência deste repositório é AMD com Mesa livre. O
+  `doctor.sh` só confirma a camada 3 (renderizador) quando há uma prova
+  explícita (`eglinfo`, `glxinfo` ou `vulkaninfo`); sem essa ferramenta ele
+  emite **AVISO**, mesmo com driver e módulo AMD presentes.
+- **NVIDIA ainda não foi validada em hardware real** neste projeto. O suporte
+  proprietário depende do repositório nonfree, de KMS (`nvidia_drm.modeset=1`)
+  e de módulos compatíveis com o kernel; a matriz registra apenas que a
+  detecção e as regras de diagnóstico foram exercitadas por fixtures.
+- Intel e virtualização também têm detecção/regras cobertas por testes
+  sintéticos, mas não há sessão Niri validada em hardware real nessas pilhas.
+- Para atualizar esta matriz com uma nova validação, execute `./doctor.sh`
+  dentro da sessão Niri e registre a GPU, o driver/módulo e a linha da camada
+  5/5; não marque uma pilha como validada apenas por instalar os pacotes.
+
+## Camadas do diagnóstico (`./doctor.sh`)
+
+O diagnóstico separa cinco camadas independentes para não confundir
+"pacote instalado" com "GPU acelerando a sessão":
+
+1. **1/5 — driver instalado**: verifica nos pacotes XBPS instalados
+   (`xbps-query -l`) o driver/firmware esperado para o vendor PCI detectado
+   (ex.: AMD `mesa-dri` + `linux-firmware-amd`; NVIDIA proprietária `nvidia`
+   ou `nvidia-dkms`; senão Mesa + `linux-firmware-nvidia`). Não prova que o
+   módulo está em uso.
+2. **2/5 — módulo do kernel carregado e vinculado**: lê
+   `/sys/bus/pci/devices/*/driver` (ou `uevent`) e confere
+   `/sys/module/<driver>`; também lista módulos candidatos do vendor
+   (`amdgpu`/`radeon`, `i915`/`xe`, `nvidia_drm`/`nouveau`, `virtio_gpu`,
+   `vmwgfx`). Módulo ausente ou não vinculado à GPU é **ERRO**.
+3. **3/5 — renderizador gráfico identificado**: executa os probes
+   disponíveis (`eglinfo`, `glxinfo -B` com `DISPLAY`, `vulkaninfo
+   --summary`) e classifica a linha de renderizador. `llvmpipe`, `softpipe`,
+   `swrast`, `lavapipe` ou "software" viram **AVISO** de renderização por
+   software; ausência de probe/renderizador também é **AVISO**, nunca OK.
+4. **4/5 — sessão Wayland funcionando**: exige `WAYLAND_DISPLAY`,
+   `XDG_SESSION_TYPE=wayland` (quando definido), socket
+   `$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY` presente e, se `wayland-info` existir,
+   conexão bem-sucedida expondo `wl_compositor`.
+5. **5/5 — Niri funcionando com aceleração gráfica**: chama
+   `niri msg outputs`, exige ao menos uma saída reportada e só emite **OK**
+   quando as camadas 1–4 também estão OK (incluindo renderizador de
+   hardware). Se o renderizador for software, se faltar driver/módulo/Wayland
+   ou se o Niri não responder, a camada fica em **AVISO** ou **ERRO** — o
+   diagnóstico não presume aceleração por hardware.
+
+Probes de renderizador são opcionais e nenhum pacote é instalado pelo
+`doctor.sh`. Para habilitar a camada 3 no Void, instale manualmente
+`mesa-demos` (fornece `eglinfo`/ferramentas Mesa) e, se quiser Vulkan,
+`vulkan-loader` e o ICD do vendor (ex.: `mesa-vulkan-radeon` na AMD,
+`mesa-vulkan-intel` na Intel). Rode o diagnóstico dentro da sessão Niri.
+
 ## Diagnóstico rápido
 
 Pré-voo automático (somente leitura, funciona sem root e nunca instala nada):
@@ -39,12 +107,13 @@ niri msg outputs
 lspci -nnk | grep -A3 -E 'VGA|3D|Display'
 dmesg | grep -Ei 'amdgpu|i915|xe|nouveau|nvidia|drm'
 
-# Sessão e diagnóstico do repositório
+# Sessão e diagnóstico do repositório (inclui as 5 camadas gráficas)
 echo "$WAYLAND_DISPLAY"; echo "$XDG_SESSION_TYPE"
 ./doctor.sh
 
-# Opcional: ferramentas de Vulkan/VA-API
-sudo xbps-install -S vulkan-loader Vulkan-Tools
+# Opcional: ferramentas para o probe de renderizador e Vulkan/VA-API
+sudo xbps-install -S mesa-demos vulkan-loader Vulkan-Tools
+eglinfo | grep -i renderer
 vulkaninfo --summary
 ```
 

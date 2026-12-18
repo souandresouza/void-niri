@@ -21,9 +21,9 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 - `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo). `install.sh` valida o manifesto de pacotes, faz pré-voo de hardware somente leitura, instala só os ausentes, roda o deploy como usuário e aplica ajustes como root (`--all`; há `--dry-run`, `--check-manifest` e `--detect-hardware`).
 - `detect-hardware.sh` — pré-voo somente leitura (GPU/firmware/notebook/saídas) que compara sugestões com o manifesto e nunca instala pacotes.
 - `check.sh` — valida sintaxe dos scripts, ShellCheck, shfmt, dependências, manifesto e documentação/configurações.
-- `doctor.sh` / `validate-configs.sh` — diagnosticam o ambiente e validam configs (Niri, Waybar JSONC/CSS, Rofi, greetd TOML, portais, autostart, scripts e smoke tests), além de atalhos/startups do `config.kdl` e divergências repo x instalado.
-- `lib/validate-configs.py` — biblioteca Python usada por `validate-configs.sh` e `doctor.sh`.
-- `docs/hardware.md` — guia de hardware (AMD/Intel/NVIDIA, notebooks, múltiplos monitores, HiDPI, suspensão/retomada).
+- `doctor.sh` / `validate-configs.sh` — diagnosticam o ambiente e validam configs (Niri, Waybar JSONC/CSS, Rofi, greetd TOML, portais, autostart, scripts e smoke tests), além de atalhos/startups do `config.kdl`, divergências repo x instalado e as cinco camadas gráficas (driver instalado, módulo do kernel, renderizador, sessão Wayland e Niri com aceleração).
+- `lib/validate-configs.py` — biblioteca Python usada por `validate-configs.sh` e `doctor.sh`; `lib/doctor-hardware.sh` implementa as camadas gráficas do `doctor.sh`.
+- `docs/hardware.md` — guia de hardware, camadas do diagnóstico e matriz de compatibilidade testada (AMD como referência; Intel/NVIDIA ainda não validadas em hardware real; notebooks, múltiplos monitores, HiDPI, suspensão/retomada).
 - `docs/troubleshooting.md` — problemas comuns e diagnóstico rápido.
 - `void_install_pkgs.txt` / `void_install_guide.md` — pacotes e guia de instalação (XBPS).
 
@@ -91,7 +91,7 @@ Depois faça logoff e entre na sessão **Niri** pelo greetd.
 - Placa de vídeo com driver Mesa/Vulkan/OpenGL funcional; a config do Niri não fixa nomes de saída, então funciona em qualquer layout de monitores (um ou vários).
 - Gerenciador de rede: NetworkManager; áudio: PipeWire (+ pipewire-pulse) com `pulseaudio-utils`.
 - Atalhos e apps padrão assumem os pacotes de `void_install_pkgs.txt`; ausências podem ser verificadas com `./doctor.sh`.
-- Detalhes por GPU (AMD/Intel/NVIDIA), múltiplos monitores, HiDPI e suspensão/retomada: [`docs/hardware.md`](docs/hardware.md). Use `sh ./install.sh --detect-hardware` para um pré-voo somente leitura do hardware atual.
+- Detalhes por GPU (AMD/Intel/NVIDIA), camadas gráficas do `doctor.sh`, matriz de compatibilidade testada (AMD como referência; NVIDIA não validada em hardware real), múltiplos monitores, HiDPI e suspensão/retomada: [`docs/hardware.md`](docs/hardware.md). Use `sh ./install.sh --detect-hardware` para um pré-voo somente leitura do hardware atual.
 - Problemas comuns: veja [`docs/troubleshooting.md`](docs/troubleshooting.md).
 
 ## Atalhos (Niri)
