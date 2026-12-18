@@ -17,6 +17,5 @@ Chamados por `../run-scripts.sh` depois de gerar a paleta do wallpaper.
 - `sddm-colors.sh` — Gera paleta/cores do tema de login SDDM a partir do pywal.
 - `swaylock-colors.sh` — Gera a config/cores do swaylock a partir da paleta do pywal.
 - `telegram-colors.sh` — Gera tema do Telegram Desktop a partir da paleta do pywal (cores + fundo).
-- `wal-telegram` — Gera tema do Telegram Desktop a partir da paleta do pywal (cores + fundo).
 - `waybar-colors.sh` — Gera colors-waybar.css da waybar a partir da paleta do pywal.
 - `zathura-colors.sh` — Gera o zathurarc (cores/fonte) a partir da paleta do pywal.

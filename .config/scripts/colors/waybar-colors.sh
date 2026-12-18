@@ -5,7 +5,6 @@
 
 COLORS_FILE="$HOME/.cache/wal/colors.css"
 WAYBAR_FILE="$HOME/.config/waybar/colors-waybar.css"
-CALENDAR_FILE="$HOME/.config/waybar/config.jsonc"
 
 if [ ! -f "$COLORS_FILE" ]; then
     echo "ERRO: sem paleta em $COLORS_FILE"
@@ -23,7 +22,6 @@ extract_color() {
 # Extrair também background, foreground e cursor
 background=$(grep -- "--background:" "$COLORS_FILE" | head -1 | awk -F': ' '{print $2}' | tr -d '; ')
 foreground=$(grep -- "--foreground:" "$COLORS_FILE" | head -1 | awk -F': ' '{print $2}' | tr -d '; ')
-cursor=$(grep -- "--cursor:" "$COLORS_FILE" | head -1 | awk -F': ' '{print $2}' | tr -d '; ')
 
 # Extrair cores 0-15
 color0=$(extract_color 0)
@@ -79,55 +77,15 @@ EOF
 
 echo "✅ Configuração gerada em $WAYBAR_FILE"
 
-# Escolhe a primeira cor (hex #rrggbb) com contraste >= $1 contra o background.
-# Nem toda cor da paleta é legível: color1..color6 variam de claro a escuro
-# conforme o wallpaper. Usa $foreground como último recurso, pois o pywal
-# garante contraste dele com o fundo.
-# Uso: pick_color <min_contraste> <cor>...
-pick_color() {
-    min="$1"
-    shift
-    awk -v bg="$background" -v fallback="$foreground" -v min="$min" '
-    function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ^ 2.4 }
-    function lum(h,   r, g, b) {
-        h = substr(h, 2)
-        r = strtonum("0x" substr(h, 1, 2))
-        g = strtonum("0x" substr(h, 3, 2))
-        b = strtonum("0x" substr(h, 5, 2))
-        return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
-    }
-    function ratio(a, b,   la, lb) {
-        la = lum(a); lb = lum(b)
-        return la > lb ? (la + 0.05) / (lb + 0.05) : (lb + 0.05) / (la + 0.05)
-    }
-    BEGIN {
-        for (i = 1; i < ARGC; i++) {
-            if (ARGV[i] ~ /^#[0-9a-fA-F]{6}$/ && ratio(ARGV[i], bg) >= min) {
-                print ARGV[i]
-                exit
-            }
-        }
-        print fallback
-    }' "$@"
-}
-
-# Cores do calendário: escolhe variantes legíveis e mantém a paleta quando ela
-# já tem contraste. Sem isso, meses/dias da semana podem sumir em fundos escuros.
-cal_months=$(pick_color 4.5 "$color2" "$color5" "$color7" "$foreground")
-cal_days="$foreground"
-cal_weeks=$(pick_color 3.0 "$color8" "$color7" "$foreground")
-cal_weekdays=$(pick_color 3.0 "$color1" "$color8" "$color7" "$foreground")
-cal_today=$(pick_color 4.5 "$color5" "$color7" "$foreground")
-
-# O calendário do relógio usa cores hex fixas no config.jsonc (pango não lê
-# variáveis CSS da Waybar). Não mutamos config.jsonc aqui para evitar drift no
-# repo: o config.jsonc fica estrutural/estável e as cores da barra vêm de
+# O calendário do relógio usa cores fixas no config.jsonc (pango não lê variáveis
+# CSS da Waybar). Não mutamos config.jsonc aqui para evitar drift no repo:
+# o config.jsonc fica estrutural/estável e as cores da barra vêm de
 # colors-waybar.css. Se quiser tematizar o calendário, ajuste manualmente em
 # ~/.config/waybar/config.jsonc.
 
 # Recarrega a Waybar se estiver em execução
-if pgrep -x waybar >/dev/null 2>&1; then
-    pkill -SIGUSR2 -x waybar 2>/dev/null || true
+if pgrep -x waybar > /dev/null 2>&1; then
+    pkill -SIGUSR2 -x waybar 2> /dev/null || true
     echo "✅ Waybar recarregada"
 else
     echo "ℹ️  Waybar não está em execução, configuração será aplicada no próximo início."

@@ -16,7 +16,7 @@ Scripts de utilidade do ambiente (Wayland/Niri). São copiados para `~/.config/s
 - `exit.sh` — menu de saída (bloquear, sair, suspender, reiniciar, desligar).
 
 **Captura / mídia**
-- `screenshot.sh` — captura tela/janela/região (grim/slurp) salvando em `~/Imagens/Screenshots`.
+- `~/.config/niri/scripts/screenshot.sh` — captura tela/janela/região (grim/slurp; geometria da janela via `niri msg`) salvando em `~/Imagens/Screenshots`. (Chamado pelos binds do Niri; não mora em `scripts/`.)
 - `record.sh` / `record-chooser.sh` — gravação de tela (gpu-screen-recorder / wl-screenrec) e seletor de fonte.
 - `images_convert.sh` / `convert.sh` / `video_frames_extract.sh` — conversões de imagem/vídeo e extração de frames.
 

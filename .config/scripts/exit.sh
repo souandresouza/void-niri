@@ -18,7 +18,7 @@ sel_option=$(printf '%s\n' "$options" | rofi "${conf[@]}" -lines 5 -p "Seleciona
 if [[ -n ${sel_option:-} ]]; then
     action=$(echo "$sel_option" | awk '{print $NF}')
 
-    confirm=$(printf '%s\n' "Não - cancelar" "Sim - confirmar" | \
+    confirm=$(printf '%s\n' "Não - cancelar" "Sim - confirmar" |
         rofi "${conf[@]}" -lines 2 -p "Confirmar $action ?" | awk '{print $1}')
 
     if [[ ${confirm:-} == "Sim" ]]; then
@@ -31,7 +31,7 @@ if [[ -n ${sel_option:-} ]]; then
                 ;;
             "Sair")
                 # Encerra o compositor atual de forma limpa.
-                if pgrep -x niri >/dev/null 2>&1 && command -v niri >/dev/null 2>&1; then
+                if pgrep -x niri > /dev/null 2>&1 && command -v niri > /dev/null 2>&1; then
                     niri msg action quit --skip-confirmation
                 elif [[ -n ${SWAYSOCK:-} ]]; then
                     swaymsg exit

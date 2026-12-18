@@ -20,9 +20,6 @@ extract_color() {
     grep -- "--color$1:" "$COLORS_FILE" | head -1 | awk -F': ' '{print $2}' | tr -d '; '
 }
 
-background=$(grep -- "--background:" "$COLORS_FILE" | head -1 | awk -F': ' '{print $2}' | tr -d '; ')
-foreground=$(grep -- "--foreground:" "$COLORS_FILE" | head -1 | awk -F': ' '{print $2}' | tr -d '; ')
-
 color0=$(extract_color 0)
 color1=$(extract_color 1)
 color7=$(extract_color 7)
@@ -46,6 +43,6 @@ sed -i \
 echo "✅ Cores do mako atualizadas em $MAKO_FILE"
 
 # Recarrega o mako
-if command -v makoctl >/dev/null 2>&1; then
-    makoctl reload >/dev/null 2>&1 || true
+if command -v makoctl > /dev/null 2>&1; then
+    makoctl reload > /dev/null 2>&1 || true
 fi

@@ -33,19 +33,22 @@ else
     C_RESET="" C_RED="" C_GREEN="" C_YELLOW="" C_BLUE="" C_DIM=""
 fi
 
-log()   { printf '%s\n' "$*"; }
-info()  { printf '%s[i]%s %s\n' "$C_BLUE" "$C_RESET" "$*"; }
-ok()    { printf '%s[✓]%s %s\n' "$C_GREEN" "$C_RESET" "$*"; }
-warn()  { printf '%s[!]%s %s\n' "$C_YELLOW" "$C_RESET" "$*" >&2; }
-err()   { printf '%s[x]%s %s\n' "$C_RED" "$C_RESET" "$*" >&2; }
-die()   { err "$*"; exit 1; }
+log() { printf '%s\n' "$*"; }
+info() { printf '%s[i]%s %s\n' "$C_BLUE" "$C_RESET" "$*"; }
+ok() { printf '%s[✓]%s %s\n' "$C_GREEN" "$C_RESET" "$*"; }
+warn() { printf '%s[!]%s %s\n' "$C_YELLOW" "$C_RESET" "$*" >&2; }
+err() { printf '%s[x]%s %s\n' "$C_RED" "$C_RESET" "$*" >&2; }
+die() {
+    err "$*"
+    exit 1
+}
 debug() {
     if [[ "${CV_VERBOSE:-0}" == "1" ]]; then
         printf '%s[d]%s %s\n' "$C_DIM" "$C_RESET" "$*" >&2
     fi
 }
 
-have() { command -v -- "$1" >/dev/null 2>&1; }
+have() { command -v -- "$1" > /dev/null 2>&1; }
 
 require() {
     local c
@@ -61,7 +64,7 @@ require() {
 # -----------------------------------------------------------------------------
 now_ms() {
     local t
-    t=$(date +%s%3N 2>/dev/null) || t=""
+    t=$(date +%s%3N 2> /dev/null) || t=""
     if [[ "$t" =~ ^[0-9]+$ ]]; then
         printf '%s' "$t"
     else
@@ -72,7 +75,7 @@ now_ms() {
 human_size() {
     local n="${1:-0}"
     if have numfmt; then
-        numfmt --to=iec-i --suffix=B -- "$n" 2>/dev/null || printf '%sB' "$n"
+        numfmt --to=iec-i --suffix=B -- "$n" 2> /dev/null || printf '%sB' "$n"
     else
         printf '%sB' "$n"
     fi
@@ -91,7 +94,7 @@ job_count() {
         printf '%s' "$n"
         return
     fi
-    n=$(nproc 2>/dev/null || printf '4')
+    n=$(nproc 2> /dev/null || printf '4')
     [[ "$n" =~ ^[1-9][0-9]*$ ]] || n=4
     ((n > 8)) && n=8
     printf '%s' "$n"
@@ -101,35 +104,40 @@ job_count() {
 ext_of() {
     local b
     b=$(basename -- "$1")
-    [[ "$b" == *.* && "$b" != .* ]] || { printf ''; return; }
+    [[ "$b" == *.* && "$b" != .* ]] || {
+        printf ''
+        return
+    }
     printf '%s' "${b##*.}" | tr '[:upper:]' '[:lower:]'
 }
 
 # Normaliza variantes comuns.
 canon_ext() {
     case "${1,,}" in
-        jpeg|jpe|jfif) echo "jpg" ;;
-        tif)           echo "tiff" ;;
-        heif)          echo "heic" ;;
-        svgz)          echo "svg" ;;
-        yuv)           echo "yuv" ;;
-        *)             echo "${1,,}" ;;
+        jpeg | jpe | jfif) echo "jpg" ;;
+        tif) echo "tiff" ;;
+        heif) echo "heic" ;;
+        svgz) echo "svg" ;;
+        yuv) echo "yuv" ;;
+        *) echo "${1,,}" ;;
     esac
 }
 
 is_image_ext() {
     case "$(canon_ext "$1")" in
-        jpg|png|webp|avif|heic|tiff|gif|bmp|svg|jxl|psd|ico|ppm|pgm|pbm|pnm|tga|dds|exr|hdr|qoi|jp2|j2k|dcm|\
-        raw|cr2|cr3|nef|arw|dng|orf|rw2|raf|pef|srw|xcf|mrw|mef|nrw|erf|3fr|mos|dcr|crw)
-            return 0 ;;
+        jpg | png | webp | avif | heic | tiff | gif | bmp | svg | jxl | psd | ico | ppm | pgm | pbm | pnm | tga | dds | exr | hdr | qoi | jp2 | j2k | dcm | \
+            raw | cr2 | cr3 | nef | arw | dng | orf | rw2 | raf | pef | srw | xcf | mrw | mef | nrw | erf | 3fr | mos | dcr | crw)
+            return 0
+            ;;
         *) return 1 ;;
     esac
 }
 
 is_video_ext() {
     case "${1,,}" in
-        mp4|m4v|mkv|webm|mov|avi|flv|f4v|wmv|asf|mpg|mpeg|mpe|m2v|ts|mts|m2ts|3gp|3g2|ogv|ogx|vob|mxf|gxf|divx|h264|h265|hevc|nut|y4m|rm|rmvb|gif)
-            return 0 ;;
+        mp4 | m4v | mkv | webm | mov | avi | flv | f4v | wmv | asf | mpg | mpeg | mpe | m2v | ts | mts | m2ts | 3gp | 3g2 | ogv | ogx | vob | mxf | gxf | divx | h264 | h265 | hevc | nut | y4m | rm | rmvb | gif)
+            return 0
+            ;;
         *) return 1 ;;
     esac
 }
@@ -162,11 +170,11 @@ collect_files() {
         exts=("${SPLIT_RESULT[@]}")
     elif [[ "$kind" == "image" ]]; then
         exts=(jpg jpeg png webp avif heic heif tiff tif gif bmp svg svgz jxl psd ico
-              ppm pgm pbm pnm tga dds exr hdr qoi jp2 j2k dcm
-              raw cr2 cr3 nef arw dng orf rw2 raf pef srw xcf mrw mef nrw erf 3fr mos dcr crw)
+            ppm pgm pbm pnm tga dds exr hdr qoi jp2 j2k dcm
+            raw cr2 cr3 nef arw dng orf rw2 raf pef srw xcf mrw mef nrw erf 3fr mos dcr crw)
     else
         exts=(mp4 m4v mkv webm mov avi flv f4v wmv asf mpg mpeg mpe m2v ts mts m2ts
-              3gp 3g2 ogv ogx vob mxf gxf divx h264 h265 hevc nut y4m rm rmvb gif)
+            3gp 3g2 ogv ogx vob mxf gxf divx h264 h265 hevc nut y4m rm rmvb gif)
     fi
 
     local p
@@ -199,7 +207,7 @@ collect_files() {
         done
         ((${#pred[@]} > 0)) || continue
 
-        find "${base[@]}" \( "${pred[@]}" \) -print0 2>/dev/null
+        find "${base[@]}" \( "${pred[@]}" \) -print0 2> /dev/null
     done
 }
 
@@ -209,7 +217,7 @@ dedupe_files() {
     local -a unique=()
     local f key
     for f in "${FILES[@]}"; do
-        key=$(readlink -f -- "$f" 2>/dev/null || printf '%s' "$f")
+        key=$(readlink -f -- "$f" 2> /dev/null || printf '%s' "$f")
         [[ -n "${seen[$key]:-}" ]] && continue
         seen[$key]=1
         unique+=("$f")
@@ -246,6 +254,7 @@ unique_path_var() {
         ((i++))
     done
     CONVERT_RESERVED[$candidate]=1
+    # shellcheck disable=SC2034 # API legada; use next_output_path() que ecoa o valor
     CONVERT_REPLY="$candidate"
 }
 
@@ -285,19 +294,19 @@ validate_positive_int() {
 
 im_format_name() {
     case "$(canon_ext "$1")" in
-        jpg)  echo "JPEG" ;;
-        png)  echo "PNG" ;;
+        jpg) echo "JPEG" ;;
+        png) echo "PNG" ;;
         webp) echo "WEBP" ;;
         avif) echo "AVIF" ;;
         heic) echo "HEIC" ;;
         tiff) echo "TIFF" ;;
-        gif)  echo "GIF" ;;
-        bmp)  echo "BMP" ;;
-        jxl)  echo "JXL" ;;
-        ico)  echo "ICO" ;;
-        svg)  echo "SVG" ;;
-        psd)  echo "PSD" ;;
-        *)    echo "${1^^}" ;;
+        gif) echo "GIF" ;;
+        bmp) echo "BMP" ;;
+        jxl) echo "JXL" ;;
+        ico) echo "ICO" ;;
+        svg) echo "SVG" ;;
+        psd) echo "PSD" ;;
+        *) echo "${1^^}" ;;
     esac
 }
 
@@ -308,7 +317,7 @@ validate_image() {
     have magick || return 0
 
     local actual
-    actual=$(magick identify -format '%m' "${f}[0]" 2>/dev/null) || return 1
+    actual=$(magick identify -format '%m' "${f}[0]" 2> /dev/null) || return 1
     [[ -n "$actual" ]] || return 1
 
     if [[ -n "$expected" ]]; then
@@ -330,12 +339,12 @@ validate_video() {
 
     local has_video
     has_video=$(ffprobe -v error -select_streams v:0 \
-        -show_entries stream=codec_type -of csv=p=0 "$f" 2>/dev/null | head -n1)
+        -show_entries stream=codec_type -of csv=p=0 "$f" 2> /dev/null | head -n1)
     [[ "$has_video" == "video" ]] || return 1
 
     local duration
     duration=$(ffprobe -v error -show_entries format=duration \
-        -of default=noprint_wrappers=1:nokey=1 "$f" 2>/dev/null | head -n1)
+        -of default=noprint_wrappers=1:nokey=1 "$f" 2> /dev/null | head -n1)
     [[ "$duration" =~ ^[0-9]+([.][0-9]+)?$ ]] || return 1
     awk -v d="$duration" 'BEGIN { exit !(d > 0) }'
 }
@@ -346,21 +355,24 @@ validate_video() {
 # Preenche IMG_W, IMG_H, IMG_ALPHA (0/1), IMG_FRAMES.
 image_probe() {
     local f="$1"
+    # shellcheck disable=SC2034 # API: metadados disponíveis para chamadores
     IMG_W=0 IMG_H=0 IMG_ALPHA=0 IMG_FRAMES=1
 
     local line w h channels frames
-    line=$(magick identify -format '%w %h %[channels] %n\n' "${f}[0]" 2>/dev/null | head -n1) || return 1
-    read -r w h channels frames <<<"$line"
+    line=$(magick identify -format '%w %h %[channels] %n\n' "${f}[0]" 2> /dev/null | head -n1) || return 1
+    read -r w h channels frames <<< "$line"
+    # shellcheck disable=SC2034
     [[ "$w" =~ ^[0-9]+$ ]] && IMG_W="$w"
+    # shellcheck disable=SC2034
     [[ "$h" =~ ^[0-9]+$ ]] && IMG_H="$h"
     [[ "${channels,,}" == *a* ]] && IMG_ALPHA=1
     [[ "$frames" =~ ^[0-9]+$ ]] && ((frames > 1)) && IMG_FRAMES="$frames"
 
     # Alguns formatos não reportam %n de forma confiável no primeiro frame.
     case "$(canon_ext "$(ext_of "$f")")" in
-        gif|webp|tiff|ico)
+        gif | webp | tiff | ico)
             local n
-            n=$(magick identify -format '%n\n' "$f" 2>/dev/null | head -n1)
+            n=$(magick identify -format '%n\n' "$f" 2> /dev/null | head -n1)
             if [[ "$n" =~ ^[0-9]+$ ]] && ((n > IMG_FRAMES)); then
                 IMG_FRAMES="$n"
             fi
@@ -374,13 +386,21 @@ image_probe() {
 auto_target_for() {
     local src="$1" ext="$2"
     case "$ext" in
-        gif|webp|png|jpg|tiff) printf '%s' "$ext"; return ;;
-        heic|heif|avif|raw|cr2|cr3|nef|arw|dng|orf|rw2|raf|pef|srw|jxl|psd)
-            printf 'jpg'; return ;;
-        svg) printf 'png'; return ;;
+        gif | webp | png | jpg | tiff)
+            printf '%s' "$ext"
+            return
+            ;;
+        heic | heif | avif | raw | cr2 | cr3 | nef | arw | dng | orf | rw2 | raf | pef | srw | jxl | psd)
+            printf 'jpg'
+            return
+            ;;
+        svg)
+            printf 'png'
+            return
+            ;;
     esac
 
-    if have magick && image_probe "$src" 2>/dev/null; then
+    if have magick && image_probe "$src" 2> /dev/null; then
         if ((IMG_ALPHA == 1)); then
             printf 'png'
         else
@@ -398,7 +418,7 @@ decode_fallback() {
     local -a engines=()
     case "$ext" in
         heic) engines=(heif-convert vips rsvg-convert) ;;
-        avif|jxl) engines=(vips heif-convert magick) ;;
+        avif | jxl) engines=(vips heif-convert magick) ;;
         svg) engines=(rsvg-convert magick vips) ;;
         *) engines=(vips magick) ;;
     esac
@@ -409,22 +429,22 @@ decode_fallback() {
         case "$engine" in
             heif-convert)
                 # heif-convert aceita -q para saída JPEG; para PNG é lossless.
-                if heif-convert -q "$quality" "$src" "$dst" >/dev/null 2>&1 && [[ -s "$dst" ]]; then
+                if heif-convert -q "$quality" "$src" "$dst" > /dev/null 2>&1 && [[ -s "$dst" ]]; then
                     return 0
                 fi
                 ;;
             vips)
-                if vips copy "$src" "$dst" >/dev/null 2>&1 && [[ -s "$dst" ]]; then
+                if vips copy "$src" "$dst" > /dev/null 2>&1 && [[ -s "$dst" ]]; then
                     return 0
                 fi
                 ;;
             rsvg-convert)
-                if rsvg-convert -d 192 -p 192 -b none "$src" -o "$dst" >/dev/null 2>&1 && [[ -s "$dst" ]]; then
+                if rsvg-convert -d 192 -p 192 -b none "$src" -o "$dst" > /dev/null 2>&1 && [[ -s "$dst" ]]; then
                     return 0
                 fi
                 ;;
             magick)
-                if magick "${src}[0]" -auto-orient "$dst" >/dev/null 2>&1 && [[ -s "$dst" ]]; then
+                if magick "${src}[0]" -auto-orient "$dst" > /dev/null 2>&1 && [[ -s "$dst" ]]; then
                     return 0
                 fi
                 ;;

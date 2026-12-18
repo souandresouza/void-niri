@@ -16,39 +16,39 @@ set -u
 STEP="${BRIGHTNESS_STEP:-10}"
 INIT="${BRIGHTNESS_INIT:-70}"
 
-have_light() { command -v light >/dev/null 2>&1; }
-have_brightnessctl() { command -v brightnessctl >/dev/null 2>&1; }
+have_light() { command -v light > /dev/null 2>&1; }
+have_brightnessctl() { command -v brightnessctl > /dev/null 2>&1; }
 
-save() { have_light && light -O >/dev/null 2>&1 || true; }
+save() { have_light && light -O > /dev/null 2>&1 || true; }
 
 set_pct() {
-    if have_light && light -S "$1" >/dev/null 2>&1; then
+    if have_light && light -S "$1" > /dev/null 2>&1; then
         save
         return 0
     fi
-    have_brightnessctl && brightnessctl -q set "$1%" >/dev/null 2>&1
+    have_brightnessctl && brightnessctl -q set "$1%" > /dev/null 2>&1
 }
 
 case "${1:-get}" in
     init)
         # Restaura o último nível ajustado; sem estado salvo, usa o padrão.
-        if have_light && light -I >/dev/null 2>&1; then
+        if have_light && light -I > /dev/null 2>&1; then
             exit 0
         fi
         set_pct "$INIT"
         ;;
     up)
-        if have_light && light -A "$STEP" >/dev/null 2>&1; then
+        if have_light && light -A "$STEP" > /dev/null 2>&1; then
             save
         else
-            have_brightnessctl && brightnessctl -q set "${STEP}%+" >/dev/null 2>&1
+            have_brightnessctl && brightnessctl -q set "${STEP}%+" > /dev/null 2>&1
         fi
         ;;
     down)
-        if have_light && light -U "$STEP" >/dev/null 2>&1; then
+        if have_light && light -U "$STEP" > /dev/null 2>&1; then
             save
         else
-            have_brightnessctl && brightnessctl -q set "${STEP}%-" >/dev/null 2>&1
+            have_brightnessctl && brightnessctl -q set "${STEP}%-" > /dev/null 2>&1
         fi
         ;;
     max) set_pct 100 ;;
@@ -61,9 +61,9 @@ case "${1:-get}" in
         ;;
     get)
         if have_light; then
-            light -G 2>/dev/null | cut -d. -f1
+            light -G 2> /dev/null | cut -d. -f1
         elif have_brightnessctl; then
-            brightnessctl -m 2>/dev/null | cut -d, -f4 | tr -d '%'
+            brightnessctl -m 2> /dev/null | cut -d, -f4 | tr -d '%'
         fi
         ;;
     *)

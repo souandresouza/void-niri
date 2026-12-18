@@ -25,6 +25,7 @@ THEME_RENDER_DIR="${THEME_ROOT}/theme"
 STATE_DIR="${THEME_ROOT}/state"
 THEME_STATE_FILE="${STATE_DIR}/state.env"
 
+# shellcheck disable=SC2034 # usado por consumidores do tema
 THEME_BTOP_DIR="${HOME}/.config/btop/themes"
 # Referências ao labwc removidas (o compositor agora é o MangoWM).
 # Antes: THEME_LABWC_OVERRIDE=~/.themes/cadroclab/labwc/themerc
@@ -47,6 +48,7 @@ theme_load_state() {
 
     if [[ -f "$THEME_STATE_FILE" ]]; then
         # State is written by theme_save_state and contains shell-safe values.
+        # shellcheck source=/dev/null
         source "$THEME_STATE_FILE"
     fi
 }
@@ -62,9 +64,9 @@ theme_save_state() {
 
 theme_state_value() {
     case "$1" in
-        accent|ACCENT_COLOR) printf '%s\n' "${ACCENT_COLOR:-$THEME_DEFAULT_ACCENT}" ;;
-        font|FONT_FAMILY) printf '%s\n' "${FONT_FAMILY:-$THEME_DEFAULT_FONT}" ;;
-        size|FONT_SIZE) printf '%s\n' "${FONT_SIZE:-$THEME_DEFAULT_SIZE}" ;;
+        accent | ACCENT_COLOR) printf '%s\n' "${ACCENT_COLOR:-$THEME_DEFAULT_ACCENT}" ;;
+        font | FONT_FAMILY) printf '%s\n' "${FONT_FAMILY:-$THEME_DEFAULT_FONT}" ;;
+        size | FONT_SIZE) printf '%s\n' "${FONT_SIZE:-$THEME_DEFAULT_SIZE}" ;;
         *) return 1 ;;
     esac
 }

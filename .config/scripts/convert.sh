@@ -21,7 +21,7 @@
 
 set -uo pipefail
 
-SCRIPT_PATH=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || true)
+SCRIPT_PATH=$(readlink -f -- "${BASH_SOURCE[0]}" 2> /dev/null || true)
 if [[ -z "$SCRIPT_PATH" ]]; then
     SCRIPT_PATH="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/$(basename -- "${BASH_SOURCE[0]}")"
 fi
@@ -50,7 +50,7 @@ trap 'cleanup_tmp; exit 143' TERM
 # Ajuda
 # -----------------------------------------------------------------------------
 main_help() {
-    cat <<'EOF'
+    cat << 'EOF'
 convert.sh -- motor unificado de conversão
 
 Uso:
@@ -76,7 +76,7 @@ EOF
 }
 
 image_help() {
-    cat <<'EOF'
+    cat << 'EOF'
 convert.sh image -- converter imagens
 
 Uso:
@@ -114,7 +114,7 @@ EOF
 }
 
 video_help() {
-    cat <<'EOF'
+    cat << 'EOF'
 convert.sh video -- converter vídeo (com remux quando possível)
 
 Uso:
@@ -155,7 +155,7 @@ EOF
 }
 
 frames_help() {
-    cat <<'EOF'
+    cat << 'EOF'
 convert.sh frames -- extrair frames de vídeos
 
 Uso:
@@ -190,13 +190,13 @@ EOF
 # -----------------------------------------------------------------------------
 default_image_quality() {
     case "$1" in
-        jpg|jpeg) echo 88 ;;
-        webp)     echo 82 ;;
-        avif)     echo 60 ;;
-        jxl)      echo 90 ;;
-        tiff)     echo 90 ;;
-        gif)      echo 90 ;;
-        *)        echo 90 ;;
+        jpg | jpeg) echo 88 ;;
+        webp) echo 82 ;;
+        avif) echo 60 ;;
+        jxl) echo 90 ;;
+        tiff) echo 90 ;;
+        gif) echo 90 ;;
+        *) echo 90 ;;
     esac
 }
 
@@ -266,7 +266,7 @@ build_magick_args() {
         flatten=1
     elif [[ "${CV_FLATTEN:-auto}" == "auto" ]]; then
         case "$target" in
-            jpg|jpeg|bmp|ppm|pgm|pbm|pnm)
+            jpg | jpeg | bmp | ppm | pgm | pbm | pnm)
                 ((has_alpha == 1)) && flatten=1
                 ;;
         esac
@@ -278,7 +278,7 @@ build_magick_args() {
     [[ "${CV_STRIP:-0}" == "1" ]] && MAGICK_ARGS+=(-strip)
 
     case "$target" in
-        jpg|jpeg|webp|avif|jxl|tiff|gif)
+        jpg | jpeg | webp | avif | jxl | tiff | gif)
             MAGICK_ARGS+=(-quality "$quality")
             [[ "$target" == "webp" ]] && MAGICK_ARGS+=(-define webp:method=6)
             ;;
@@ -298,22 +298,22 @@ convert_image_one() {
     started=$(now_ms)
 
     if [[ -z "$src" || ! -f "$src" ]]; then
-        status_line FAIL "${src:-?}" "" 0 0 "$(( $(now_ms) - started ))" "arquivo inexistente"
+        status_line FAIL "${src:-?}" "" 0 0 "$(($(now_ms) - started))" "arquivo inexistente"
         return 1
     fi
 
     local in_bytes out_bytes
-    in_bytes=$(stat -c%s -- "$src" 2>/dev/null || echo 0)
+    in_bytes=$(stat -c%s -- "$src" 2> /dev/null || echo 0)
 
     local in_ext
     in_ext=$(canon_ext "$(ext_of "$src")")
     if [[ -z "$in_ext" ]]; then
         local detected
-        detected=$(magick identify -format '%m' "${src}[0]" 2>/dev/null || true)
+        detected=$(magick identify -format '%m' "${src}[0]" 2> /dev/null || true)
         in_ext=$(canon_ext "${detected,,}")
     fi
     if [[ -z "$in_ext" ]]; then
-        status_line FAIL "$src" "" "$in_bytes" 0 "$(( $(now_ms) - started ))" "não foi possível detectar o formato"
+        status_line FAIL "$src" "" "$in_bytes" 0 "$(($(now_ms) - started))" "não foi possível detectar o formato"
         return 1
     fi
 
@@ -321,7 +321,7 @@ convert_image_one() {
     [[ "$target" == "auto" ]] && target=$(auto_target_for "$src" "$in_ext")
     target=$(canon_ext "$target")
 
-    image_probe "$src" 2>/dev/null || true
+    image_probe "$src" 2> /dev/null || true
     local alpha="${IMG_ALPHA:-0}"
     local nframes="${IMG_FRAMES:-1}"
     local width="${IMG_W:-0}"
@@ -330,7 +330,7 @@ convert_image_one() {
 
     local animated_target=0
     case "$target" in
-        gif|webp|tiff) animated_target=1 ;;
+        gif | webp | tiff) animated_target=1 ;;
     esac
 
     local selector=""
@@ -365,7 +365,7 @@ convert_image_one() {
 
     # Nada a fazer: mesmo formato e nenhuma alteração pedida.
     if ((same == 1)) && [[ -z "${CV_MAX:-}" && "${CV_STRIP:-0}" != "1" && "${CV_FLATTEN:-auto}" == "auto" && -z "${CV_QUALITY:-}" ]]; then
-        status_line SKIP "$src" "$out" "$in_bytes" "$in_bytes" "$(( $(now_ms) - started ))" "já está no formato de destino e nenhuma alteração foi pedida"
+        status_line SKIP "$src" "$out" "$in_bytes" "$in_bytes" "$(($(now_ms) - started))" "já está no formato de destino e nenhuma alteração foi pedida"
         return 0
     fi
 
@@ -373,30 +373,30 @@ convert_image_one() {
     [[ -n "$quality" ]] || quality=$(default_image_quality "$target")
 
     TMP_OUT=$(temp_output_path "$out")
-    TMP_ERR=$(mktemp --tmpdir="$dir" ".${stem}.err.XXXXXX" 2>/dev/null || mktemp)
+    TMP_ERR=$(mktemp --tmpdir="$dir" ".${stem}.err.XXXXXX" 2> /dev/null || mktemp)
 
     local ok=0 reason=""
 
     build_magick_args "${src}${selector}" "$in_ext" "$target" "$alpha" "$animated_target" "$quality" 0
     debug "magick ${MAGICK_ARGS[*]} -> $TMP_OUT"
 
-    if magick "${MAGICK_ARGS[@]}" "$TMP_OUT" 2>"$TMP_ERR"; then
+    if magick "${MAGICK_ARGS[@]}" "$TMP_OUT" 2> "$TMP_ERR"; then
         ok=1
     else
-        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2>/dev/null | tail -n1 | cut -c1-240)
+        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2> /dev/null | tail -n1 | cut -c1-240)
         debug "magick falhou: ${reason:-sem mensagem}; tentando fallback"
 
         case "$in_ext" in
-            heic|avif|jxl|svg)
+            heic | avif | jxl | svg)
                 TMP_DEC="${out%.*}.decoded.$$.$RANDOM.png"
-                if decode_fallback "$src" "$TMP_DEC" "$in_ext" "$quality" 2>>"$TMP_ERR"; then
+                if decode_fallback "$src" "$TMP_DEC" "$in_ext" "$quality" 2>> "$TMP_ERR"; then
                     build_magick_args "$TMP_DEC" "$in_ext" "$target" "$alpha" "$animated_target" "$quality" 1
                     debug "fallback: magick ${MAGICK_ARGS[*]} -> $TMP_OUT"
-                    if magick "${MAGICK_ARGS[@]}" "$TMP_OUT" 2>>"$TMP_ERR"; then
+                    if magick "${MAGICK_ARGS[@]}" "$TMP_OUT" 2>> "$TMP_ERR"; then
                         ok=1
                         reason=""
                     else
-                        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2>/dev/null | tail -n1 | cut -c1-240)
+                        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2> /dev/null | tail -n1 | cut -c1-240)
                     fi
                 else
                     reason="${reason:-falha ao decodificar $in_ext}"
@@ -416,19 +416,19 @@ convert_image_one() {
         [[ -n "$TMP_OUT" && -e "$TMP_OUT" ]] && rm -f -- "$TMP_OUT"
         [[ -n "$TMP_DEC" && -e "$TMP_DEC" ]] && rm -f -- "$TMP_DEC"
         TMP_OUT="" TMP_DEC=""
-        status_line FAIL "$src" "$out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "${reason:-falha na conversão}"
+        status_line FAIL "$src" "$out" "$in_bytes" 0 "$(($(now_ms) - started))" "${reason:-falha na conversão}"
         [[ -n "$TMP_ERR" && -e "$TMP_ERR" ]] && rm -f -- "$TMP_ERR"
         TMP_ERR=""
         return 1
     fi
 
-    chmod --reference="$src" "$TMP_OUT" 2>/dev/null || true
+    chmod --reference="$src" "$TMP_OUT" 2> /dev/null || true
 
     if ((same == 1)) || [[ "${CV_OVERWRITE:-0}" == "1" ]]; then
         if ! mv -f -- "$TMP_OUT" "$out"; then
             rm -f -- "$TMP_OUT" "$TMP_DEC"
             TMP_OUT="" TMP_DEC=""
-            status_line FAIL "$src" "$out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "não foi possível gravar o destino"
+            status_line FAIL "$src" "$out" "$in_bytes" 0 "$(($(now_ms) - started))" "não foi possível gravar o destino"
             [[ -n "$TMP_ERR" && -e "$TMP_ERR" ]] && rm -f -- "$TMP_ERR"
             TMP_ERR=""
             return 1
@@ -437,7 +437,7 @@ convert_image_one() {
         if ! mv -n -- "$TMP_OUT" "$out" || [[ ! -e "$out" ]]; then
             rm -f -- "$TMP_OUT" "$TMP_DEC"
             TMP_OUT="" TMP_DEC=""
-            status_line FAIL "$src" "$out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "destino não foi criado"
+            status_line FAIL "$src" "$out" "$in_bytes" 0 "$(($(now_ms) - started))" "destino não foi criado"
             [[ -n "$TMP_ERR" && -e "$TMP_ERR" ]] && rm -f -- "$TMP_ERR"
             TMP_ERR=""
             return 1
@@ -454,8 +454,8 @@ convert_image_one() {
         rm -f -- "$src"
     fi
 
-    out_bytes=$(stat -c%s -- "$out" 2>/dev/null || echo 0)
-    status_line OK "$src" "$out" "$in_bytes" "$out_bytes" "$(( $(now_ms) - started ))" ""
+    out_bytes=$(stat -c%s -- "$out" 2> /dev/null || echo 0)
+    status_line OK "$src" "$out" "$in_bytes" "$out_bytes" "$(($(now_ms) - started))" ""
     return 0
 }
 
@@ -464,7 +464,7 @@ compute_image_out() {
     local in_ext target out
     in_ext=$(canon_ext "$(ext_of "$src")")
     if [[ -z "$in_ext" ]]; then
-        in_ext=$(magick identify -format '%m' "${src}[0]" 2>/dev/null | tr '[:upper:]' '[:lower:]' || true)
+        in_ext=$(magick identify -format '%m' "${src}[0]" 2> /dev/null | tr '[:upper:]' '[:lower:]' || true)
         in_ext=$(canon_ext "$in_ext")
     fi
     target="${CV_TO:-auto}"
@@ -516,25 +516,31 @@ cmd_image() {
 
     while (($#)); do
         case "$1" in
-            -h|--help) image_help; return 0 ;;
-            -t|--to|--format)
+            -h | --help)
+                image_help
+                return 0
+                ;;
+            -t | --to | --format)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 CV_TO="${2,,}"
                 shift 2
                 ;;
-            -q|--quality)
+            -q | --quality)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 validate_int_range "$2" 1 100 || die "Qualidade inválida: $2 (use 1-100)"
                 CV_QUALITY="$2"
                 shift 2
                 ;;
-            -m|--max)
+            -m | --max)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 validate_dimensions "$2" || die "Dimensão inválida: $2 (use LxA, ex.: 1920x1080)"
                 CV_MAX="$2"
                 shift 2
                 ;;
-            --no-resize) CV_MAX=""; shift ;;
+            --no-resize)
+                CV_MAX=""
+                shift
+                ;;
             --preset)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 apply_image_preset "$2"
@@ -545,37 +551,77 @@ cmd_image() {
                 CV_FROM="$2"
                 shift 2
                 ;;
-            --recursive) CV_RECURSIVE=1; shift ;;
-            --no-recursive) CV_RECURSIVE=0; shift ;;
-            --strip) CV_STRIP=1; shift ;;
-            --keep-meta) CV_STRIP=0; shift ;;
-            --flatten) CV_FLATTEN=1; shift ;;
-            --keep-alpha) CV_FLATTEN=0; shift ;;
+            --recursive)
+                CV_RECURSIVE=1
+                shift
+                ;;
+            --no-recursive)
+                CV_RECURSIVE=0
+                shift
+                ;;
+            --strip)
+                CV_STRIP=1
+                shift
+                ;;
+            --keep-meta)
+                CV_STRIP=0
+                shift
+                ;;
+            --flatten)
+                CV_FLATTEN=1
+                shift
+                ;;
+            --keep-alpha)
+                CV_FLATTEN=0
+                shift
+                ;;
             --bg)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 CV_BG="$2"
                 shift 2
                 ;;
-            --delete-originals) CV_DELETE=1; shift ;;
-            --keep-originals) CV_DELETE=0; shift ;;
-            --overwrite) CV_OVERWRITE=1; shift ;;
-            -j|--jobs)
+            --delete-originals)
+                CV_DELETE=1
+                shift
+                ;;
+            --keep-originals)
+                CV_DELETE=0
+                shift
+                ;;
+            --overwrite)
+                CV_OVERWRITE=1
+                shift
+                ;;
+            -j | --jobs)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 validate_positive_int "$2" || die "Número de jobs inválido: $2"
                 jobs="$2"
                 shift 2
                 ;;
-            --dry-run) dry_run=1; shift ;;
-            -v|--verbose) CV_VERBOSE=1; shift ;;
-            --) shift; paths+=("$@"); break ;;
+            --dry-run)
+                dry_run=1
+                shift
+                ;;
+            -v | --verbose)
+                CV_VERBOSE=1
+                shift
+                ;;
+            --)
+                shift
+                paths+=("$@")
+                break
+                ;;
             -*) die "Opção desconhecida: $1 (use --help)" ;;
-            *) paths+=("$1"); shift ;;
+            *)
+                paths+=("$1")
+                shift
+                ;;
         esac
     done
 
     CV_TO=$(canon_ext "$CV_TO")
     case "$CV_TO" in
-        auto|png|jpg|webp|avif|tiff|gif|bmp|jxl|ico) ;;
+        auto | png | jpg | webp | avif | tiff | gif | bmp | jxl | ico) ;;
         *) die "Formato de imagem não suportado: $CV_TO" ;;
     esac
 
@@ -621,28 +667,28 @@ cmd_image() {
 # -----------------------------------------------------------------------------
 canon_codec() {
     case "${1,,}" in
-        h264|avc|avc1|libx264|libx264rgb|h264_nvenc|h264_qsv|h264_vaapi|h264_amf) echo h264 ;;
-        hevc|h265|hev1|hvc1|libx265|hevc_nvenc|hevc_qsv|hevc_vaapi|hevc_amf) echo hevc ;;
-        vp8|libvpx) echo vp8 ;;
-        vp9|libvpx-vp9) echo vp9 ;;
-        av1|libaom-av1|libsvtav1|av1_nvenc|av1_qsv|av1_vaapi|av1_amf) echo av1 ;;
-        mpeg4|libxvid) echo mpeg4 ;;
+        h264 | avc | avc1 | libx264 | libx264rgb | h264_nvenc | h264_qsv | h264_vaapi | h264_amf) echo h264 ;;
+        hevc | h265 | hev1 | hvc1 | libx265 | hevc_nvenc | hevc_qsv | hevc_vaapi | hevc_amf) echo hevc ;;
+        vp8 | libvpx) echo vp8 ;;
+        vp9 | libvpx-vp9) echo vp9 ;;
+        av1 | libaom-av1 | libsvtav1 | av1_nvenc | av1_qsv | av1_vaapi | av1_amf) echo av1 ;;
+        mpeg4 | libxvid) echo mpeg4 ;;
         mpeg2video) echo mpeg2video ;;
         mpeg1video) echo mpeg1video ;;
-        theora|libtheora) echo theora ;;
-        prores|prores_ks|prores_aw) echo prores ;;
+        theora | libtheora) echo theora ;;
+        prores | prores_ks | prores_aw) echo prores ;;
         mjpeg) echo mjpeg ;;
         aac) echo aac ;;
-        mp3|libmp3lame|libshine) echo mp3 ;;
-        opus|libopus) echo opus ;;
-        vorbis|libvorbis) echo vorbis ;;
+        mp3 | libmp3lame | libshine) echo mp3 ;;
+        opus | libopus) echo opus ;;
+        vorbis | libvorbis) echo vorbis ;;
         flac) echo flac ;;
         alac) echo alac ;;
         ac3) echo ac3 ;;
         eac3) echo eac3 ;;
         mp2) echo mp2 ;;
-        pcm_s16le|pcm_s24le|pcm_s32le|pcm_f32le|pcm_s16be|pcm_s24be|pcm_s32be|pcm_mulaw|pcm_alaw|pcm_u8) echo "${1,,}" ;;
-        wmav2|wmav1) echo "${1,,}" ;;
+        pcm_s16le | pcm_s24le | pcm_s32le | pcm_f32le | pcm_s16be | pcm_s24be | pcm_s32be | pcm_mulaw | pcm_alaw | pcm_u8) echo "${1,,}" ;;
+        wmav2 | wmav1) echo "${1,,}" ;;
         *) echo "${1,,}" ;;
     esac
 }
@@ -651,26 +697,36 @@ container_video_ok() {
     local c="${1,,}" codec
     codec=$(canon_codec "$2")
     case "$c" in
-        mp4|m4v|f4v|mov|3gp|3g2|ts|mts|m2ts)
-            case "$codec" in h264|hevc|mpeg4|av1) return 0 ;; esac ;;
+        mp4 | m4v | f4v | mov | 3gp | 3g2 | ts | mts | m2ts)
+            case "$codec" in h264 | hevc | mpeg4 | av1) return 0 ;; esac
+            ;;
         mkv)
-            case "$codec" in h264|hevc|vp8|vp9|av1|mpeg4|mpeg2video|theora|prores|mjpeg|ffv1|huffyuv) return 0 ;; esac ;;
+            case "$codec" in h264 | hevc | vp8 | vp9 | av1 | mpeg4 | mpeg2video | theora | prores | mjpeg | ffv1 | huffyuv) return 0 ;; esac
+            ;;
         webm)
-            case "$codec" in vp8|vp9|av1) return 0 ;; esac ;;
+            case "$codec" in vp8 | vp9 | av1) return 0 ;; esac
+            ;;
         avi)
-            case "$codec" in mpeg4|h264|mjpeg|mpeg2video|dvvideo|huffyuv) return 0 ;; esac ;;
-        mpg|mpeg|vob)
-            case "$codec" in mpeg2video|mpeg1video) return 0 ;; esac ;;
+            case "$codec" in mpeg4 | h264 | mjpeg | mpeg2video | dvvideo | huffyuv) return 0 ;; esac
+            ;;
+        mpg | mpeg | vob)
+            case "$codec" in mpeg2video | mpeg1video) return 0 ;; esac
+            ;;
         flv)
-            case "$codec" in h264|flv1) return 0 ;; esac ;;
-        wmv|asf)
-            case "$codec" in wmv2|wmv1|msmpeg4v3) return 0 ;; esac ;;
-        ogv|ogx)
-            case "$codec" in theora|vp8) return 0 ;; esac ;;
-        mxf|gxf)
-            case "$codec" in mpeg2video|h264|dvvideo|mjpeg) return 0 ;; esac ;;
+            case "$codec" in h264 | flv1) return 0 ;; esac
+            ;;
+        wmv | asf)
+            case "$codec" in wmv2 | wmv1 | msmpeg4v3) return 0 ;; esac
+            ;;
+        ogv | ogx)
+            case "$codec" in theora | vp8) return 0 ;; esac
+            ;;
+        mxf | gxf)
+            case "$codec" in mpeg2video | h264 | dvvideo | mjpeg) return 0 ;; esac
+            ;;
         nut)
-            return 0 ;;
+            return 0
+            ;;
     esac
     return 1
 }
@@ -679,26 +735,36 @@ container_audio_ok() {
     local c="${1,,}" codec
     codec=$(canon_codec "$2")
     case "$c" in
-        mp4|m4v|f4v|mov|3gp|3g2|ts|mts|m2ts)
-            case "$codec" in aac|mp3|ac3|eac3|alac) return 0 ;; esac ;;
+        mp4 | m4v | f4v | mov | 3gp | 3g2 | ts | mts | m2ts)
+            case "$codec" in aac | mp3 | ac3 | eac3 | alac) return 0 ;; esac
+            ;;
         mkv)
-            case "$codec" in aac|mp3|ac3|eac3|opus|vorbis|flac|alac|wavpack|tta|pcm_s16le|pcm_s24le|pcm_s32le|pcm_f32le|pcm_s16be|pcm_s24be|pcm_s32be|pcm_mulaw|pcm_alaw|pcm_u8) return 0 ;; esac ;;
+            case "$codec" in aac | mp3 | ac3 | eac3 | opus | vorbis | flac | alac | wavpack | tta | pcm_s16le | pcm_s24le | pcm_s32le | pcm_f32le | pcm_s16be | pcm_s24be | pcm_s32be | pcm_mulaw | pcm_alaw | pcm_u8) return 0 ;; esac
+            ;;
         webm)
-            case "$codec" in opus|vorbis) return 0 ;; esac ;;
+            case "$codec" in opus | vorbis) return 0 ;; esac
+            ;;
         avi)
-            case "$codec" in mp3|ac3|pcm_s16le|pcm_s24le) return 0 ;; esac ;;
-        mpg|mpeg|vob)
-            case "$codec" in mp2|mp3|ac3|pcm_s16le) return 0 ;; esac ;;
+            case "$codec" in mp3 | ac3 | pcm_s16le | pcm_s24le) return 0 ;; esac
+            ;;
+        mpg | mpeg | vob)
+            case "$codec" in mp2 | mp3 | ac3 | pcm_s16le) return 0 ;; esac
+            ;;
         flv)
-            case "$codec" in aac|mp3) return 0 ;; esac ;;
-        wmv|asf)
-            case "$codec" in wmav2|wmav1|mp3) return 0 ;; esac ;;
-        ogv|ogx)
-            case "$codec" in vorbis|opus|flac|speex) return 0 ;; esac ;;
+            case "$codec" in aac | mp3) return 0 ;; esac
+            ;;
+        wmv | asf)
+            case "$codec" in wmav2 | wmav1 | mp3) return 0 ;; esac
+            ;;
+        ogv | ogx)
+            case "$codec" in vorbis | opus | flac | speex) return 0 ;; esac
+            ;;
         nut)
-            return 0 ;;
+            return 0
+            ;;
         gif)
-            return 1 ;;
+            return 1
+            ;;
     esac
     return 1
 }
@@ -728,10 +794,10 @@ probe_video_info() {
         esac
     done < <(ffprobe -v error -select_streams v:0 \
         -show_entries stream=codec_name,width,height,pix_fmt,r_frame_rate,bit_rate \
-        -of default=noprint_wrappers=1 "$src" 2>/dev/null)
+        -of default=noprint_wrappers=1 "$src" 2> /dev/null)
 
     VI_DURATION=$(ffprobe -v error -show_entries format=duration \
-        -of default=noprint_wrappers=1:nokey=1 "$src" 2>/dev/null | head -n1)
+        -of default=noprint_wrappers=1:nokey=1 "$src" 2> /dev/null | head -n1)
     [[ "$VI_DURATION" =~ ^[0-9]+([.][0-9]+)?$ ]] || VI_DURATION=0
 
     if [[ -n "$VI_FPS_RAW" ]]; then
@@ -745,7 +811,7 @@ probe_video_info() {
     fi
 
     mapfile -t VI_ACODECS < <(ffprobe -v error -select_streams a \
-        -show_entries stream=codec_name -of csv=p=0 "$src" 2>/dev/null | sed '/^[[:space:]]*$/d')
+        -show_entries stream=codec_name -of csv=p=0 "$src" 2> /dev/null | sed '/^[[:space:]]*$/d')
     VI_ACOUNT=${#VI_ACODECS[@]}
 
     # Reservados para decisões futuras/diagnóstico (evita warning SC2034).
@@ -765,10 +831,10 @@ all_audio_compatible() {
 default_video_encoder_for() {
     case "${1,,}" in
         webm) echo libvpx-vp9 ;;
-        ogv|ogx) echo libtheora ;;
-        avi|divx) echo mpeg4 ;;
-        mpg|mpeg|vob) echo mpeg2video ;;
-        wmv|asf) echo wmv2 ;;
+        ogv | ogx) echo libtheora ;;
+        avi | divx) echo mpeg4 ;;
+        mpg | mpeg | vob) echo mpeg2video ;;
+        wmv | asf) echo wmv2 ;;
         gif) echo gif ;;
         *) echo libx264 ;;
     esac
@@ -777,10 +843,10 @@ default_video_encoder_for() {
 default_audio_encoder_for() {
     case "${1,,}" in
         webm) echo libopus ;;
-        ogv|ogx) echo libvorbis ;;
-        avi|divx) echo libmp3lame ;;
-        mpg|mpeg|vob) echo mp2 ;;
-        wmv|asf) echo wmav2 ;;
+        ogv | ogx) echo libvorbis ;;
+        avi | divx) echo libmp3lame ;;
+        mpg | mpeg | vob) echo mp2 ;;
+        wmv | asf) echo wmav2 ;;
         gif) echo none ;;
         *) echo aac ;;
     esac
@@ -815,19 +881,26 @@ video_constraints() {
     VC_ABR=0
     case "${1,,}" in
         amv)
-            VC_MAX_W=320 VC_MAX_H=240 VC_FPS=30 VC_AR=22050 VC_AC=1 VC_ABR=32000 ;;
-        3gp|3g2)
-            VC_MAX_W=320 VC_MAX_H=240 VC_FPS=30 VC_AR=22050 VC_AC=2 VC_ABR=16000 ;;
-        wmv|asf)
-            VC_MAX_W=640 VC_MAX_H=480 VC_FPS=30 VC_AR=44100 VC_AC=2 VC_ABR=128000 ;;
-        mpg|mpeg|vob)
-            VC_MAX_W=720 VC_MAX_H=576 VC_FPS=30 VC_AR=48000 VC_ABR=192000 ;;
+            VC_MAX_W=320 VC_MAX_H=240 VC_FPS=30 VC_AR=22050 VC_AC=1 VC_ABR=32000
+            ;;
+        3gp | 3g2)
+            VC_MAX_W=320 VC_MAX_H=240 VC_FPS=30 VC_AR=22050 VC_AC=2 VC_ABR=16000
+            ;;
+        wmv | asf)
+            VC_MAX_W=640 VC_MAX_H=480 VC_FPS=30 VC_AR=44100 VC_AC=2 VC_ABR=128000
+            ;;
+        mpg | mpeg | vob)
+            VC_MAX_W=720 VC_MAX_H=576 VC_FPS=30 VC_AR=48000 VC_ABR=192000
+            ;;
         swf)
-            VC_MAX_W=640 VC_MAX_H=480 VC_FPS=30 VC_AR=22050 VC_ABR=128000 ;;
+            VC_MAX_W=640 VC_MAX_H=480 VC_FPS=30 VC_AR=22050 VC_ABR=128000
+            ;;
         mxf)
-            VC_AR=48000 ;;
+            VC_AR=48000
+            ;;
         gxf)
-            VC_MAX_W=720 VC_MAX_H=576 VC_AR=48000 VC_AC=1 ;;
+            VC_MAX_W=720 VC_MAX_H=576 VC_AR=48000 VC_AC=1
+            ;;
     esac
 }
 
@@ -836,8 +909,8 @@ target_format_args() {
         divx) echo "-f avi" ;;
         ogx) echo "-f ogg" ;;
         h264) echo "-f h264" ;;
-        h265|hevc) echo "-f hevc" ;;
-        m2ts|mts|ts) echo "-f mpegts" ;;
+        h265 | hevc) echo "-f hevc" ;;
+        m2ts | mts | ts) echo "-f mpegts" ;;
         y4m) echo "-f yuv4mpegpipe" ;;
         *) echo "" ;;
     esac
@@ -847,7 +920,7 @@ build_video_encoder_args() {
     local encoder="$1" crf="$2" bitrate="$3" preset="$4"
     VENC_ARGS=()
     case "$encoder" in
-        h264_nvenc|hevc_nvenc)
+        h264_nvenc | hevc_nvenc)
             VENC_ARGS+=(-c:v "$encoder" -preset p4 -rc vbr -cq "$crf")
             if [[ -n "$bitrate" ]]; then
                 VENC_ARGS+=(-b:v "$bitrate")
@@ -856,7 +929,7 @@ build_video_encoder_args() {
             fi
             VENC_ARGS+=(-pix_fmt yuv420p)
             ;;
-        libx264|libx265)
+        libx264 | libx265)
             VENC_ARGS+=(-c:v "$encoder" -preset "$preset" -pix_fmt yuv420p)
             if [[ -n "$bitrate" ]]; then
                 VENC_ARGS+=(-b:v "$bitrate")
@@ -864,7 +937,7 @@ build_video_encoder_args() {
                 VENC_ARGS+=(-crf "$crf")
             fi
             ;;
-        libvpx|libvpx-vp9)
+        libvpx | libvpx-vp9)
             VENC_ARGS+=(-c:v "$encoder" -row-mt 1 -pix_fmt yuv420p)
             if [[ -n "$bitrate" ]]; then
                 VENC_ARGS+=(-b:v "$bitrate")
@@ -872,7 +945,7 @@ build_video_encoder_args() {
                 VENC_ARGS+=(-crf "$crf" -b:v 0)
             fi
             ;;
-        mpeg4|mpeg2video|wmv2)
+        mpeg4 | mpeg2video | wmv2)
             VENC_ARGS+=(-c:v "$encoder" -q:v 3)
             [[ -n "$bitrate" ]] && VENC_ARGS+=(-b:v "$bitrate")
             ;;
@@ -910,15 +983,15 @@ convert_video_one() {
     started=$(now_ms)
 
     if [[ -z "$src" || ! -f "$src" ]]; then
-        status_line FAIL "${src:-?}" "" 0 0 "$(( $(now_ms) - started ))" "arquivo inexistente"
+        status_line FAIL "${src:-?}" "" 0 0 "$(($(now_ms) - started))" "arquivo inexistente"
         return 1
     fi
 
     local in_bytes
-    in_bytes=$(stat -c%s -- "$src" 2>/dev/null || echo 0)
+    in_bytes=$(stat -c%s -- "$src" 2> /dev/null || echo 0)
 
     if ! probe_video_info "$src"; then
-        status_line FAIL "$src" "" "$in_bytes" 0 "$(( $(now_ms) - started ))" "ffprobe não encontrou stream de vídeo"
+        status_line FAIL "$src" "" "$in_bytes" 0 "$(($(now_ms) - started))" "ffprobe não encontrou stream de vídeo"
         return 1
     fi
 
@@ -949,7 +1022,7 @@ convert_video_one() {
 
     # Nada a fazer.
     if [[ "$target" == "$in_ext" && -z "${CV_MAX:-}" && -z "${CV_FPS:-}" && -z "${CV_VIDEO_CODEC:-}" && -z "${CV_BITRATE:-}" && "${CV_CRF_SET:-0}" != "1" && "${CV_STRIP:-0}" != "1" && "${CV_NO_AUDIO:-0}" != "1" ]]; then
-        status_line SKIP "$src" "$out" "$in_bytes" "$in_bytes" "$(( $(now_ms) - started ))" "já está no formato de destino e nenhuma alteração foi pedida"
+        status_line SKIP "$src" "$out" "$in_bytes" "$in_bytes" "$(($(now_ms) - started))" "já está no formato de destino e nenhuma alteração foi pedida"
         return 0
     fi
 
@@ -999,12 +1072,12 @@ convert_video_one() {
     ((VC_ABR > 0)) && [[ -z "${CV_AUDIO_BITRATE:-}" ]] && audio_bitrate="${VC_ABR}"
 
     TMP_OUT=$(temp_output_path "$out")
-    TMP_ERR=$(mktemp --tmpdir="$dir" ".${stem}.err.XXXXXX" 2>/dev/null || mktemp)
+    TMP_ERR=$(mktemp --tmpdir="$dir" ".${stem}.err.XXXXXX" 2> /dev/null || mktemp)
 
     local -a args=(-hide_banner -loglevel error -nostdin -y -i "$src")
     local -a extra=()
     if [[ -n "${CV_EXTRA_ARGS:-}" ]]; then
-        read -r -a extra <<<"${CV_EXTRA_ARGS}"
+        read -r -a extra <<< "${CV_EXTRA_ARGS}"
         args+=("${extra[@]}")
     fi
 
@@ -1016,8 +1089,8 @@ convert_video_one() {
     local video_copy=0
     if [[ "$mode" == "encode" && "$target" != "gif" ]] &&
         [[ -z "${CV_MAX:-}" && -z "${CV_FPS:-}" && -z "${CV_VIDEO_CODEC:-}" &&
-           -z "${CV_BITRATE:-}" && "${CV_CRF_SET:-0}" != "1" &&
-           "${CV_HW:-0}" != "1" && "${CV_REENCODE:-0}" != "1" ]]; then
+            -z "${CV_BITRATE:-}" && "${CV_CRF_SET:-0}" != "1" &&
+            "${CV_HW:-0}" != "1" && "${CV_REENCODE:-0}" != "1" ]]; then
         container_video_ok "$target" "$VI_VCODEC" && video_copy=1
     fi
     ((video_copy == 1)) && mode="reencode-audio"
@@ -1063,10 +1136,10 @@ convert_video_one() {
             fi
 
             if [[ "${CV_HW:-0}" == "1" && "$(canon_codec "$video_encoder")" == "h264" ]]; then
-                if grep -Fq 'h264_nvenc' < <(ffmpeg -hide_banner -encoders 2>/dev/null) &&
-                    have nvidia-smi && nvidia-smi -L >/dev/null 2>&1 &&
+                if grep -Fq 'h264_nvenc' < <(ffmpeg -hide_banner -encoders 2> /dev/null) &&
+                    have nvidia-smi && nvidia-smi -L > /dev/null 2>&1 &&
                     ffmpeg -hide_banner -loglevel error -f lavfi -i color=size=64x64:rate=1 \
-                        -frames:v 1 -c:v h264_nvenc -f null - >/dev/null 2>&1; then
+                        -frames:v 1 -c:v h264_nvenc -f null - > /dev/null 2>&1; then
                     video_encoder="h264_nvenc"
                     debug "usando h264_nvenc"
                 else
@@ -1102,14 +1175,14 @@ convert_video_one() {
     fi
 
     case "$target" in
-        mp4|m4v|mov) args+=(-movflags +faststart) ;;
-        ts|mts|m2ts|mpegts) args+=(-avoid_negative_ts make_zero) ;;
+        mp4 | m4v | mov) args+=(-movflags +faststart) ;;
+        ts | mts | m2ts | mpegts) args+=(-avoid_negative_ts make_zero) ;;
     esac
 
     local fmt_args
     fmt_args=$(target_format_args "$target")
     if [[ -n "$fmt_args" ]]; then
-        read -r -a extra <<<"$fmt_args"
+        read -r -a extra <<< "$fmt_args"
         args+=("${extra[@]}")
     fi
 
@@ -1117,27 +1190,27 @@ convert_video_one() {
     debug "ffmpeg ${args[*]}"
 
     local reason=""
-    if ! ffmpeg "${args[@]}" 2>"$TMP_ERR"; then
-        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2>/dev/null | tail -n1 | cut -c1-240)
+    if ! ffmpeg "${args[@]}" 2> "$TMP_ERR"; then
+        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2> /dev/null | tail -n1 | cut -c1-240)
         rm -f -- "$TMP_OUT"
         TMP_OUT=""
-        status_line FAIL "$src" "$out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "${reason:-ffmpeg falhou}"
+        status_line FAIL "$src" "$out" "$in_bytes" 0 "$(($(now_ms) - started))" "${reason:-ffmpeg falhou}"
         [[ -n "$TMP_ERR" && -e "$TMP_ERR" ]] && rm -f -- "$TMP_ERR"
         TMP_ERR=""
         return 1
     fi
 
     if ! validate_video "$TMP_OUT"; then
-        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2>/dev/null | tail -n1 | cut -c1-240)
+        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2> /dev/null | tail -n1 | cut -c1-240)
         rm -f -- "$TMP_OUT"
         TMP_OUT=""
-        status_line FAIL "$src" "$out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "saída inválida: ${reason:-ffprobe rejeitou o arquivo}"
+        status_line FAIL "$src" "$out" "$in_bytes" 0 "$(($(now_ms) - started))" "saída inválida: ${reason:-ffprobe rejeitou o arquivo}"
         [[ -n "$TMP_ERR" && -e "$TMP_ERR" ]] && rm -f -- "$TMP_ERR"
         TMP_ERR=""
         return 1
     fi
 
-    chmod --reference="$src" "$TMP_OUT" 2>/dev/null || true
+    chmod --reference="$src" "$TMP_OUT" 2> /dev/null || true
     if [[ "${CV_OVERWRITE:-0}" == "1" || "$out" == "$src" ]]; then
         mv -f -- "$TMP_OUT" "$out"
     else
@@ -1152,8 +1225,8 @@ convert_video_one() {
     fi
 
     local out_bytes
-    out_bytes=$(stat -c%s -- "$out" 2>/dev/null || echo 0)
-    status_line OK "$src" "$out" "$in_bytes" "$out_bytes" "$(( $(now_ms) - started ))" "$mode"
+    out_bytes=$(stat -c%s -- "$out" 2> /dev/null || echo 0)
+    status_line OK "$src" "$out" "$in_bytes" "$out_bytes" "$(($(now_ms) - started))" "$mode"
     return 0
 }
 
@@ -1221,20 +1294,29 @@ cmd_video() {
 
     while (($#)); do
         case "$1" in
-            -h|--help) video_help; return 0 ;;
-            -t|--to|--format)
+            -h | --help)
+                video_help
+                return 0
+                ;;
+            -t | --to | --format)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 CV_VIDEO_TO="${2,,}"
                 shift 2
                 ;;
-            --copy) CV_COPY=1; shift ;;
-            --reencode) CV_REENCODE=1; shift ;;
-            -c|--video-codec)
+            --copy)
+                CV_COPY=1
+                shift
+                ;;
+            --reencode)
+                CV_REENCODE=1
+                shift
+                ;;
+            -c | --video-codec)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 CV_VIDEO_CODEC="$2"
                 shift 2
                 ;;
-            -a|--audio-codec)
+            -a | --audio-codec)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 CV_AUDIO_CODEC="$2"
                 shift 2
@@ -1256,12 +1338,12 @@ cmd_video() {
                 CV_AUDIO_BITRATE="$2"
                 shift 2
                 ;;
-            -s|--preset)
+            -s | --preset)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 CV_VIDEO_PRESET="$2"
                 shift 2
                 ;;
-            -m|--max)
+            -m | --max)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 validate_dimensions "$2" || die "Dimensão inválida: $2 (use LxA)"
                 CV_MAX="$2"
@@ -1273,9 +1355,18 @@ cmd_video() {
                 CV_FPS="$2"
                 shift 2
                 ;;
-            --no-audio) CV_NO_AUDIO=1; shift ;;
-            --strip) CV_STRIP=1; shift ;;
-            --hw) CV_HW=1; shift ;;
+            --no-audio)
+                CV_NO_AUDIO=1
+                shift
+                ;;
+            --strip)
+                CV_STRIP=1
+                shift
+                ;;
+            --hw)
+                CV_HW=1
+                shift
+                ;;
             --extra-args)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 CV_EXTRA_ARGS="$2"
@@ -1286,27 +1377,52 @@ cmd_video() {
                 CV_FROM="$2"
                 shift 2
                 ;;
-            --recursive) CV_RECURSIVE=1; shift ;;
-            --no-recursive) CV_RECURSIVE=0; shift ;;
-            --delete-originals) CV_DELETE=1; shift ;;
-            --overwrite) CV_OVERWRITE=1; shift ;;
-            -j|--jobs)
+            --recursive)
+                CV_RECURSIVE=1
+                shift
+                ;;
+            --no-recursive)
+                CV_RECURSIVE=0
+                shift
+                ;;
+            --delete-originals)
+                CV_DELETE=1
+                shift
+                ;;
+            --overwrite)
+                CV_OVERWRITE=1
+                shift
+                ;;
+            -j | --jobs)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 validate_positive_int "$2" || die "Número de jobs inválido: $2"
                 jobs="$2"
                 shift 2
                 ;;
-            --dry-run) dry_run=1; shift ;;
-            -v|--verbose) CV_VERBOSE=1; shift ;;
-            --) shift; paths+=("$@"); break ;;
+            --dry-run)
+                dry_run=1
+                shift
+                ;;
+            -v | --verbose)
+                CV_VERBOSE=1
+                shift
+                ;;
+            --)
+                shift
+                paths+=("$@")
+                break
+                ;;
             -*) die "Opção desconhecida: $1 (use --help)" ;;
-            *) paths+=("$1"); shift ;;
+            *)
+                paths+=("$1")
+                shift
+                ;;
         esac
     done
 
     CV_VIDEO_TO=$(canon_ext "$CV_VIDEO_TO")
     case "$CV_VIDEO_TO" in
-        mp4|mkv|webm|mov|avi|m4v|flv|wmv|mpg|mpeg|ts|m2ts|mts|3gp|3g2|ogv|ogx|vob|mxf|gif|divx|f4v|asf|nut)
+        mp4 | mkv | webm | mov | avi | m4v | flv | wmv | mpg | mpeg | ts | m2ts | mts | 3gp | 3g2 | ogv | ogx | vob | mxf | gif | divx | f4v | asf | nut)
             ;;
         *) die "Formato de vídeo não suportado: $CV_VIDEO_TO" ;;
     esac
@@ -1375,28 +1491,28 @@ extract_frames_one() {
     started=$(now_ms)
 
     if [[ -z "$src" || ! -f "$src" ]]; then
-        status_line FAIL "${src:-?}" "" 0 0 "$(( $(now_ms) - started ))" "arquivo inexistente"
+        status_line FAIL "${src:-?}" "" 0 0 "$(($(now_ms) - started))" "arquivo inexistente"
         return 1
     fi
 
     local in_bytes size_mb
-    in_bytes=$(stat -c%s -- "$src" 2>/dev/null || echo 0)
+    in_bytes=$(stat -c%s -- "$src" 2> /dev/null || echo 0)
     size_mb=$((in_bytes / 1024 / 1024))
 
     if ((FV_MAX_SIZE_MB > 0 && size_mb > FV_MAX_SIZE_MB)); then
-        status_line SKIP "$src" "" "$in_bytes" 0 "$(( $(now_ms) - started ))" "grande: ${size_mb}MB > ${FV_MAX_SIZE_MB}MB"
+        status_line SKIP "$src" "" "$in_bytes" 0 "$(($(now_ms) - started))" "grande: ${size_mb}MB > ${FV_MAX_SIZE_MB}MB"
         return 0
     fi
 
     local duration
     duration=$(ffprobe -v error -show_entries format=duration \
-        -of default=noprint_wrappers=1:nokey=1 "$src" 2>/dev/null | head -n1 || true)
+        -of default=noprint_wrappers=1:nokey=1 "$src" 2> /dev/null | head -n1 || true)
     [[ "$duration" =~ ^[0-9]+([.][0-9]+)?$ ]] || duration=0
     local duration_int="${duration%.*}"
     [[ -n "$duration_int" ]] || duration_int=0
 
     if ((FV_MAX_DURATION > 0 && duration_int > FV_MAX_DURATION)); then
-        status_line SKIP "$src" "" "$in_bytes" 0 "$(( $(now_ms) - started ))" "longo: ${duration_int}s > ${FV_MAX_DURATION}s"
+        status_line SKIP "$src" "" "$in_bytes" 0 "$(($(now_ms) - started))" "longo: ${duration_int}s > ${FV_MAX_DURATION}s"
         return 0
     fi
 
@@ -1415,13 +1531,13 @@ extract_frames_one() {
         video_out="$FV_OUTPUT/$safe"
     fi
     mkdir -p -- "$video_out" || {
-        status_line FAIL "$src" "$video_out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "não foi possível criar $video_out"
+        status_line FAIL "$src" "$video_out" "$in_bytes" 0 "$(($(now_ms) - started))" "não foi possível criar $video_out"
         return 1
     }
 
     if [[ "$FV_CLEAN" == "1" ]]; then
         find "$video_out" -maxdepth 1 -type f \
-            \( -name '*.png' -o -name '*.jpg' -o -name '*.webp' \) -delete 2>/dev/null || true
+            \( -name '*.png' -o -name '*.jpg' -o -name '*.webp' \) -delete 2> /dev/null || true
     fi
 
     local vf=""
@@ -1462,33 +1578,33 @@ extract_frames_one() {
     [[ -n "$FV_SCENE" ]] && args+=(-fps_mode vfr)
     args+=("$pattern")
 
-    TMP_ERR=$(mktemp 2>/dev/null || printf '/tmp/cv-frames-%s.err' "$$")
+    TMP_ERR=$(mktemp 2> /dev/null || printf '/tmp/cv-frames-%s.err' "$$")
     local reason=""
-    if ! ffmpeg "${args[@]}" 2>"$TMP_ERR"; then
-        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2>/dev/null | tail -n1 | cut -c1-240)
+    if ! ffmpeg "${args[@]}" 2> "$TMP_ERR"; then
+        reason=$(grep -v '^[[:space:]]*$' "$TMP_ERR" 2> /dev/null | tail -n1 | cut -c1-240)
         rm -f -- "$TMP_ERR"
         TMP_ERR=""
         local partial
-        partial=$(find "$video_out" -maxdepth 1 -type f -name "*.${fmt}" 2>/dev/null | wc -l)
+        partial=$(find "$video_out" -maxdepth 1 -type f -name "*.${fmt}" 2> /dev/null | wc -l)
         if [[ -n "$FV_SCENE" ]] && ((partial == 0)); then
-            status_line SKIP "$src" "$video_out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "nenhuma mudança de cena detectada"
+            status_line SKIP "$src" "$video_out" "$in_bytes" 0 "$(($(now_ms) - started))" "nenhuma mudança de cena detectada"
             return 0
         fi
-        status_line FAIL "$src" "$video_out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "${reason:-ffmpeg falhou}"
+        status_line FAIL "$src" "$video_out" "$in_bytes" 0 "$(($(now_ms) - started))" "${reason:-ffmpeg falhou}"
         return 1
     fi
     rm -f -- "$TMP_ERR"
     TMP_ERR=""
 
     local count
-    count=$(find "$video_out" -maxdepth 1 -type f -name "*.${fmt}" 2>/dev/null | wc -l)
+    count=$(find "$video_out" -maxdepth 1 -type f -name "*.${fmt}" 2> /dev/null | wc -l)
 
     if ((count == 0)); then
-        status_line FAIL "$src" "$video_out" "$in_bytes" 0 "$(( $(now_ms) - started ))" "nenhum frame gerado"
+        status_line FAIL "$src" "$video_out" "$in_bytes" 0 "$(($(now_ms) - started))" "nenhum frame gerado"
         return 1
     fi
 
-    status_line OK "$src" "$video_out" "$in_bytes" "$count" "$(( $(now_ms) - started ))" "${duration_int}s"
+    status_line OK "$src" "$video_out" "$in_bytes" "$count" "$(($(now_ms) - started))" "${duration_int}s"
     return 0
 }
 
@@ -1506,7 +1622,7 @@ compute_frames_out() {
     out="$FV_OUTPUT/$safe"
     if [[ -n "${CONVERT_RESERVED[$out]:-}" ]]; then
         local i=1
-        while [[ -n "${CONVERT_RESERVED[$out-$i]:-}" ]]; do
+        while [[ -n "${CONVERT_RESERVED[$out - $i]:-}" ]]; do
             ((i++))
         done
         out="$out-$i"
@@ -1535,7 +1651,10 @@ cmd_frames() {
 
     while (($#)); do
         case "$1" in
-            -h|--help) frames_help; return 0 ;;
+            -h | --help)
+                frames_help
+                return 0
+                ;;
             --fps)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "FPS inválido: $2"
@@ -1563,7 +1682,7 @@ cmd_frames() {
             --format)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 case "${2,,}" in
-                    png|jpg|jpeg|webp) FV_FORMAT=$(canon_ext "${2,,}") ;;
+                    png | jpg | jpeg | webp) FV_FORMAT=$(canon_ext "${2,,}") ;;
                     *) die "Formato de frame não suportado: $2 (use png, jpg ou webp)" ;;
                 esac
                 shift 2
@@ -1574,17 +1693,23 @@ cmd_frames() {
                 FV_QUALITY="$2"
                 shift 2
                 ;;
-            -o|--output)
+            -o | --output)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 FV_OUTPUT="$2"
                 shift 2
                 ;;
-            --clean) FV_CLEAN=1; shift ;;
-            --no-clean) FV_CLEAN=0; shift ;;
+            --clean)
+                FV_CLEAN=1
+                shift
+                ;;
+            --no-clean)
+                FV_CLEAN=0
+                shift
+                ;;
             --hwaccel)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 case "${2,,}" in
-                    auto|cuda|vaapi|qsv|none) FV_HWACCEL="${2,,}" ;;
+                    auto | cuda | vaapi | qsv | none) FV_HWACCEL="${2,,}" ;;
                     *) die "hwaccel inválido: $2 (use auto, cuda, vaapi, qsv ou none)" ;;
                 esac
                 shift 2
@@ -1606,19 +1731,38 @@ cmd_frames() {
                 CV_FROM="$2"
                 shift 2
                 ;;
-            --recursive) CV_RECURSIVE=1; shift ;;
-            --no-recursive) CV_RECURSIVE=0; shift ;;
-            -j|--jobs)
+            --recursive)
+                CV_RECURSIVE=1
+                shift
+                ;;
+            --no-recursive)
+                CV_RECURSIVE=0
+                shift
+                ;;
+            -j | --jobs)
                 [[ $# -ge 2 ]] || die "Falta valor para $1"
                 validate_positive_int "$2" || die "Número de jobs inválido: $2"
                 jobs="$2"
                 shift 2
                 ;;
-            --dry-run) dry_run=1; shift ;;
-            -v|--verbose) CV_VERBOSE=1; shift ;;
-            --) shift; paths+=("$@"); break ;;
+            --dry-run)
+                dry_run=1
+                shift
+                ;;
+            -v | --verbose)
+                CV_VERBOSE=1
+                shift
+                ;;
+            --)
+                shift
+                paths+=("$@")
+                break
+                ;;
             -*) die "Opção desconhecida: $1 (use --help)" ;;
-            *) paths+=("$1"); shift ;;
+            *)
+                paths+=("$1")
+                shift
+                ;;
         esac
     done
 
@@ -1695,9 +1839,9 @@ main() {
     (($# > 0)) && shift
 
     case "$cmd" in
-        image|img|imagem) cmd_image "$@" ;;
-        video|vid|vídeo) cmd_video "$@" ;;
-        frames|frame|quadros) cmd_frames "$@" ;;
+        image | img | imagem) cmd_image "$@" ;;
+        video | vid | vídeo) cmd_video "$@" ;;
+        frames | frame | quadros) cmd_frames "$@" ;;
         __image_one)
             [[ $# -ge 1 ]] || die "uso interno: __image_one <arquivo> [destino]"
             convert_image_one "$1" "${2:-}"
@@ -1710,7 +1854,7 @@ main() {
             [[ $# -ge 1 ]] || die "uso interno: __frames_one <arquivo> [destino]"
             extract_frames_one "$1" "${2:-}"
             ;;
-        -h|--help|help|"") main_help ;;
+        -h | --help | help | "") main_help ;;
         --version) printf 'convert.sh 1.0\n' ;;
         *)
             err "Comando desconhecido: $cmd"

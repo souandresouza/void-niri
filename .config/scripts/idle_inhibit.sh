@@ -14,7 +14,7 @@ mkdir -p "$STATE_DIR"
 # Audio checking logic
 is_audio_playing() {
     local check_audio
-    check_audio=$(pactl list sink-inputs 2>/dev/null | awk '
+    check_audio=$(pactl list sink-inputs 2> /dev/null | awk '
         /Sink Input/ { is_target=1; corked=0; muted=0 }
         is_target && /Corked: yes/ { corked=1 }
         is_target && /Mute: yes/ { muted=1 }
@@ -39,7 +39,7 @@ is_audio_playing() {
     if [[ -f "$timestamp_file" ]]; then
         local last_played
         last_played=$(cat "$timestamp_file")
-        if (( current_time - last_played < grace_period )); then
+        if ((current_time - last_played < grace_period)); then
             return 0
         fi
     fi
@@ -49,7 +49,7 @@ is_audio_playing() {
 
 # Handle help argument
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-        cat <<'EOF'
+    cat << 'EOF'
 Usage: idle_inhibit.sh [OPTION]
 Control screen idle prevention based on state and audio playback.
 
@@ -85,7 +85,7 @@ if [[ "$1" == "--toggle" ]]; then
         echo "0" > "$STATE_FILE"
         echo "Swayidle: Permitido (a tela pode desligar)"
         notify-send "Swayidle" "Inibição desativada (a tela pode desligar)"
-        nohup "$SCRIPT_DIR/idle_start.sh" >/dev/null 2>&1 &
+        nohup "$SCRIPT_DIR/idle_start.sh" > /dev/null 2>&1 &
     else
         echo "1" > "$STATE_FILE"
         echo "Swayidle: Inibido (a tela não desliga)"

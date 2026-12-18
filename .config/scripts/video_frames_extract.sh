@@ -26,7 +26,7 @@
 
 set -uo pipefail
 
-SCRIPT_PATH=$(readlink -f -- "${BASH_SOURCE[0]}" 2>/dev/null || true)
+SCRIPT_PATH=$(readlink -f -- "${BASH_SOURCE[0]}" 2> /dev/null || true)
 if [[ -z "$SCRIPT_PATH" ]]; then
     SCRIPT_PATH="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)/$(basename -- "${BASH_SOURCE[0]}")"
 fi

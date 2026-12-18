@@ -18,7 +18,7 @@ OUT="$DEST/wvkbd-ptbr"
 
 missing=()
 for c in curl tar make gcc wayland-scanner pkg-config; do
-    command -v "$c" >/dev/null 2>&1 || missing+=("$c")
+    command -v "$c" > /dev/null 2>&1 || missing+=("$c")
 done
 if ((${#missing[@]})); then
     echo "Faltam comandos: ${missing[*]}" >&2

@@ -6,7 +6,7 @@
 # pipeline de paleta em ~/.config/scripts/run-scripts.sh.
 
 if [[ "${1:-}" == "-h" || "${1:-}" == "--help" ]]; then
-    cat <<'USAGE'
+    cat << 'USAGE'
 Usage: color_picker.sh [-hex|-rgb|-hsv] [--apply]
 Pick a color from the screen and show it in a notification.
 
@@ -29,7 +29,7 @@ while [[ $# -gt 0 ]]; do
         -rgb) FORMAT="rgb" ;;
         -hsv) FORMAT="hsv" ;;
         --apply) APPLY=true ;;
-        -h|--help)
+        -h | --help)
             sed -n '2,20p' "$0" >&2
             exit 0
             ;;
@@ -43,12 +43,12 @@ done
 
 missing=()
 for cmd in grim slurp magick wl-copy; do
-    command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+    command -v "$cmd" > /dev/null 2>&1 || missing+=("$cmd")
 done
 if ((${#missing[@]} > 0)); then
     msg="Faltando: ${missing[*]} (pacotes: grim, slurp, imagemagick, wl-clipboard)"
     echo "color_picker: $msg" >&2
-    notify-send "Color picker" "$msg" -i dialog-error 2>/dev/null || true
+    notify-send "Color picker" "$msg" -i dialog-error 2> /dev/null || true
     exit 1
 fi
 
@@ -57,8 +57,8 @@ pick_hex() {
     local geom hex
     # grim espera "X,Y WxH" (o mesmo formato que o slurp imprime por padrão)
     geom=$(slurp -p -f '%x,%y %wx%h') || return 1
-    hex=$(grim -g "$geom" -t png - 2>/dev/null |
-        magick png:- -format '%[hex:p{0,0}]' info: 2>/dev/null) || return 1
+    hex=$(grim -g "$geom" -t png - 2> /dev/null |
+        magick png:- -format '%[hex:p{0,0}]' info: 2> /dev/null) || return 1
     [[ -n "$hex" ]] && printf '%s\n' "$hex"
 }
 
@@ -66,7 +66,7 @@ color="$(pick_hex)" || exit 1
 color="${color#\#}"
 color="${color,,}"
 [[ "$color" =~ ^[0-9a-f]{6}$ ]] || {
-    notify-send "Color picker" "Não foi possível ler a cor" -i dialog-error 2>/dev/null || true
+    notify-send "Color picker" "Não foi possível ler a cor" -i dialog-error 2> /dev/null || true
     exit 1
 }
 
@@ -96,8 +96,8 @@ printf '%s' "$value" | wl-copy -n
 
 # Preview da cor como ícone da notificação
 preview="/tmp/color-picker-preview.png"
-if command -v magick >/dev/null 2>&1; then
-    magick -size 64x64 "xc:#$color" "$preview" 2>/dev/null || preview=""
+if command -v magick > /dev/null 2>&1; then
+    magick -size 64x64 "xc:#$color" "$preview" 2> /dev/null || preview=""
 fi
 
 if $APPLY; then
@@ -111,7 +111,7 @@ fi
 [[ "$FORMAT" == "hex" ]] && label="HEX" || label="${FORMAT^^}"
 notify_args=(-t 5000 "$label color picked" "$value" -a "Color picker")
 [[ -n "$preview" ]] && notify_args+=(-i "$preview")
-notify-send "${notify_args[@]}" 2>/dev/null || true
+notify-send "${notify_args[@]}" 2> /dev/null || true
 [[ -n "$preview" ]] && rm -f "$preview"
 
 echo "$value"

@@ -25,21 +25,21 @@ HISTORY_SIZE=10
 detect_resolution() {
     local res=""
 
-    if command -v niri &>/dev/null && command -v jq &>/dev/null && pgrep -x niri >/dev/null 2>&1; then
+    if command -v niri &> /dev/null && command -v jq &> /dev/null && pgrep -x niri > /dev/null 2>&1; then
         local niri_output
-        niri_output=$(niri msg --json focused-output 2>/dev/null) || niri_output=""
-        if [[ -n "$niri_output" ]] && echo "$niri_output" | jq -e . >/dev/null 2>&1; then
+        niri_output=$(niri msg --json focused-output 2> /dev/null) || niri_output=""
+        if [[ -n "$niri_output" ]] && echo "$niri_output" | jq -e . > /dev/null 2>&1; then
             res=$(echo "$niri_output" | jq -r '
                 . as $o
                 | ($o.logical.width // $o.logical_width // $o.current_mode.width // $o.modes[0].width // empty) as $w
                 | ($o.logical.height // $o.logical_height // $o.current_mode.height // $o.modes[0].height // empty) as $h
                 | if ($w|tostring|length)>0 and ($h|tostring|length)>0 then "\($w|floor)x\($h|floor)" else empty end
-            ' 2>/dev/null | head -1)
+            ' 2> /dev/null | head -1)
         fi
     fi
 
-    if [[ -z "$res" ]] && command -v wlr-randr &>/dev/null; then
-        res=$(wlr-randr 2>/dev/null | grep -oP 'current mode: \K\d+x\d+' | head -1)
+    if [[ -z "$res" ]] && command -v wlr-randr &> /dev/null; then
+        res=$(wlr-randr 2> /dev/null | grep -oP 'current mode: \K\d+x\d+' | head -1)
     fi
 
     echo "${res:-1920x1080}"
@@ -56,7 +56,7 @@ ensure_directories() {
 # Obtém o wallpaper atual do histórico
 get_current_wallpaper() {
     if [[ -f "$HISTORY_FILE" ]]; then
-        head -n 1 "$HISTORY_FILE" 2>/dev/null || echo ""
+        head -n 1 "$HISTORY_FILE" 2> /dev/null || echo ""
     else
         echo ""
     fi
@@ -81,7 +81,7 @@ find_last_wallpaper() {
 }
 
 usage() {
-    cat <<EOF
+    cat << EOF
 Uso: $(basename "$0") [--restore]
 
   (sem argumento)  sorteia e aplica um novo wallpaper
@@ -100,7 +100,7 @@ list_available_wallpapers() {
         -iname "*.jpg" -o -iname "*.jpeg" \
         -o -iname "*.png" -o -iname "*.gif" \
         -o -iname "*.webp" -o -iname "*.bmp" \
-    \) -print0 2>/dev/null | sort -z | xargs -0 -n1 echo
+        \) -print0 2> /dev/null | sort -z | xargs -0 -n1 echo
 }
 
 # Seleciona um wallpaper aleatório sem repetir até esgotar o ciclo.
@@ -140,7 +140,7 @@ select_wallpaper() {
                     break
                 fi
             done
-            if (( found )); then
+            if ((found)); then
                 used+=("$line")
             fi
         done < "$CYCLE_FILE"
@@ -156,7 +156,7 @@ select_wallpaper() {
                 break
             fi
         done
-        if (( ! found )); then
+        if ((! found)); then
             available+=("$w")
         fi
     done
@@ -213,7 +213,7 @@ update_history() {
     if [[ -f "$HISTORY_FILE" ]]; then
         while IFS= read -r line; do
             [[ -n "$line" ]] && history_lines+=("$line")
-        done < <(tail -n +2 "$HISTORY_FILE" 2>/dev/null | head -n $((HISTORY_SIZE - 1)))
+        done < <(tail -n +2 "$HISTORY_FILE" 2> /dev/null | head -n $((HISTORY_SIZE - 1)))
     fi
 
     {
@@ -233,16 +233,16 @@ apply_wallpaper() {
         return 1
     fi
 
-    pkill -x swaybg 2>/dev/null || true
+    pkill -x swaybg 2> /dev/null || true
 
-    if command -v swaybg &>/dev/null; then
-        swaybg -i "$wallpaper" -m fill 2>/dev/null &
+    if command -v swaybg &> /dev/null; then
+        swaybg -i "$wallpaper" -m fill 2> /dev/null &
         echo "✅ Wallpaper aplicado com swaybg" >&2
         return 0
     fi
 
-    if command -v feh &>/dev/null; then
-        feh --bg-fill "$wallpaper" 2>/dev/null
+    if command -v feh &> /dev/null; then
+        feh --bg-fill "$wallpaper" 2> /dev/null
         echo "✅ Wallpaper aplicado com feh" >&2
         return 0
     fi
@@ -264,7 +264,7 @@ restore_wallpaper() {
     fi
 
     if [[ "$wallpaper" != "$CURRENT_WALLPAPER" ]]; then
-        cp "$wallpaper" "$CURRENT_WALLPAPER" 2>/dev/null || true
+        cp "$wallpaper" "$CURRENT_WALLPAPER" 2> /dev/null || true
     fi
 
     # Regenera a paleta e os temas (inclusive o do Telegram) a partir do
@@ -326,11 +326,10 @@ main() {
     update_history "$SELECTED"
 
     # Cria cópia do wallpaper
-    cp "$SELECTED" "$CURRENT_WALLPAPER" 2>/dev/null || true
+    cp "$SELECTED" "$CURRENT_WALLPAPER" 2> /dev/null || true
 
     # Gera a paleta e atualiza as cores de todos os apps (uma única fonte).
-    # O run-scripts.sh também regenera o tema do Telegram
-    # (colors/telegram-colors.sh -> colors/wal-telegram).
+    # O run-scripts.sh também regenera o tema do Telegram (colors/telegram-colors.sh).
     "$HOME/.config/scripts/run-scripts.sh" "$SELECTED"
     echo "✨ Concluído!" >&2
 }

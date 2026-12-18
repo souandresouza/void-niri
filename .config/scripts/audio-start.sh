@@ -13,8 +13,8 @@ start() {
     local name="$1"
     shift
 
-    pgrep -x "$name" >/dev/null 2>&1 && return 0
-    setsid -f "$@" >/dev/null 2>&1 || true
+    pgrep -x "$name" > /dev/null 2>&1 && return 0
+    setsid -f "$@" > /dev/null 2>&1 || true
 }
 
 start pipewire pipewire

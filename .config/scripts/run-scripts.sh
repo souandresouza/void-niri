@@ -21,7 +21,7 @@ wallpaper_do_swaybg() {
     local pid
     pid="$(pgrep -x swaybg | head -1)"
     [[ -n "$pid" ]] || return 1
-    tr '\0' '\n' < "/proc/$pid/cmdline" 2>/dev/null |
+    tr '\0' '\n' < "/proc/$pid/cmdline" 2> /dev/null |
         awk 'p {print; exit} /^-i$|^--image$/ {p=1}'
 }
 
@@ -36,7 +36,7 @@ fi
 # Ferramenta de paleta: pywal por padrão; PALETTE_TOOL permite sobrescrever.
 PALETTE_TOOL="${PALETTE_TOOL:-wal}"
 
-if command -v "$PALETTE_TOOL" >/dev/null 2>&1; then
+if command -v "$PALETTE_TOOL" > /dev/null 2>&1; then
     PALETTE="$(command -v "$PALETTE_TOOL")"
 elif [[ -x "$HOME/.local/bin/$PALETTE_TOOL" ]]; then
     PALETTE="$HOME/.local/bin/$PALETTE_TOOL"
@@ -75,7 +75,7 @@ done
 if [[ -f "$HOME/.config/qBittorrent/themes/pywal/stylesheet.qss.tpl" ]]; then
     run_color qbittorrent
 fi
-if command -v makoctl >/dev/null 2>&1; then
+if command -v makoctl > /dev/null 2>&1; then
     run_color mako
 fi
 

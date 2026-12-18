@@ -21,7 +21,7 @@ AUTO_DND_FILE="$STATE_DIR/auto-dnd"
 
 # debounce
 if [ -f "$DEBOUNCE_FILE" ]; then
-    last=$(cat "$DEBOUNCE_FILE" 2>/dev/null || echo 0)
+    last=$(cat "$DEBOUNCE_FILE" 2> /dev/null || echo 0)
     now=$(date +%s)
     elapsed=$((now - last))
     if [ "$elapsed" -lt "$DEBOUNCE_SECONDS" ]; then
@@ -31,40 +31,41 @@ if [ -f "$DEBOUNCE_FILE" ]; then
 fi
 
 # já bloqueado?
-if pgrep -x swaylock >/dev/null; then
+if pgrep -x swaylock > /dev/null; then
     echo "lock (ignorado: swaylock já está rodando)"
     exit 0
 fi
-
-date +%s >"$DEBOUNCE_FILE"
 
 # pausa notificações durante o bloqueio (best-effort, via mako).
 #
 # Se o DND já estava ligado, foi o usuário (SUPER,k ou o modo manual): não
 # marca como automático, para o destrave não desligar o que é dele. Só liga
 # (e marca) quando estava desligado antes.
-if makoctl mode 2>/dev/null | grep -qx 'do-not-disturb'; then
+if makoctl mode 2> /dev/null | grep -qx 'do-not-disturb'; then
     rm -f "$AUTO_DND_FILE"
 else
-    : >"$AUTO_DND_FILE"
-    makoctl mode -s do-not-disturb >/dev/null 2>&1 || :
+    : > "$AUTO_DND_FILE"
+    makoctl mode -s do-not-disturb > /dev/null 2>&1 || :
 fi
 
 # Trava de fato. `swaylock -f` é --daemonize: o comando volta assim que a tela
 # trava e o swaylock segue rodando detached, então o sucesso se mede pelo
 # processo de pé — e não pelo código de saída. Medir pelo exit code erraria:
 # quem destrava é o swayidle, não este script.
-if ! swaylock -f "$@" && ! pgrep -x swaylock >/dev/null; then
+if ! swaylock -f "$@" && ! pgrep -x swaylock > /dev/null; then
     # A config completa não levantou a tela: tenta o fundo preto simples.
-    if ! swaylock -f -c 000000 "$@" && ! pgrep -x swaylock >/dev/null; then
+    if ! swaylock -f -c 000000 "$@" && ! pgrep -x swaylock > /dev/null; then
         # Nem a completa nem o fallback travaram. Desfaz o DND em vez de
         # deixar ele preso ligado: sem trava não vem evento de unlock para
         # desligar, e o DND ficaria ligado sem ninguém ter pedido.
         rm -f "$AUTO_DND_FILE"
-        makoctl mode -r do-not-disturb >/dev/null 2>&1 || :
+        makoctl mode -r do-not-disturb > /dev/null 2>&1 || :
         exit 1
     fi
 fi
+
+# Lock confirmado: registra debounce só após sucesso para não bloquear retries.
+date +%s > "$DEBOUNCE_FILE"
 
 # A tela está travada. Quem desliga o DND automático é o unlock.sh, MAS ele
 # responde ao evento `unlock` do swayidle, que vem do logind sinalizando
@@ -79,7 +80,7 @@ setsid bash -c '
     [ -f "$1" ] || exit 0
     rm -f "$1"
     makoctl mode -r do-not-disturb >/dev/null 2>&1 || :
-' _ "$AUTO_DND_FILE" >/dev/null 2>&1 &
+' _ "$AUTO_DND_FILE" > /dev/null 2>&1 &
 
 # Trava no lugar; lock.sh termina aqui.
 exit 0

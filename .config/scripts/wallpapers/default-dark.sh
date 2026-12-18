@@ -21,9 +21,9 @@ set -euo pipefail
 OUT="${1:-$HOME/.config/wallpapers/default-dark.png}"
 mkdir -p "$(dirname "$OUT")"
 
-if command -v magick >/dev/null 2>&1; then
+if command -v magick > /dev/null 2>&1; then
     IM=magick
-elif command -v convert >/dev/null 2>&1; then
+elif command -v convert > /dev/null 2>&1; then
     IM=convert
 else
     echo "erro: ImageMagick não encontrado (magick/convert)" >&2

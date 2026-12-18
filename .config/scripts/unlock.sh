@@ -13,6 +13,6 @@ AUTO_DND_FILE="$STATE_DIR/auto-dnd"
 
 if [ -f "$AUTO_DND_FILE" ]; then
     rm -f "$AUTO_DND_FILE"
-    makoctl mode -r do-not-disturb >/dev/null 2>&1 || :
+    makoctl mode -r do-not-disturb > /dev/null 2>&1 || :
 fi
 exit 0

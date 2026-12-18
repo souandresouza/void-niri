@@ -39,19 +39,21 @@ cursor {
     hide-after-inactive-ms 1000
 }
 
-// Saídas (confirme nomes/modos com: niri msg outputs).
-// Confirme nomes/modos com: niri msg outputs
-output "eDP-1" {
-    mode "1366x768@60.000"
-    position x=0 y=0
-    scale 1
-}
-
-output "HDMI-A-1" {
-    mode "1920x1080@100.000"
-    position x=1366 y=0
-    scale 1
-}
+// Saídas: por padrão o Niri detecta monitores automaticamente (independente de
+// hardware). Para fixar modo/posição/escala, descomente e ajuste os blocos
+// abaixo conforme `niri msg outputs` (nomes como eDP-1, HDMI-A-1 variam).
+//
+// output "eDP-1" {
+//     mode "1366x768@60.000"
+//     position x=0 y=0
+//     scale 1
+// }
+//
+// output "HDMI-A-1" {
+//     mode "1920x1080@100.000"
+//     position x=1366 y=0
+//     scale 1
+// }
 
 layout {
     // Mango: gap_inner 5, gap_outer 10, border 4.

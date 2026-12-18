@@ -70,7 +70,7 @@ fi
 
 # Só sugere formatos que o tema sabe copiar.
 case "${WALLPAPER,,}" in
-    *.png|*.jpg|*.jpeg|*.webp) ;;
+    *.png | *.jpg | *.jpeg | *.webp) ;;
     *) WALLPAPER="" ;;
 esac
 if [ -n "$WALLPAPER" ] && [ ! -f "$WALLPAPER" ]; then
@@ -78,7 +78,8 @@ if [ -n "$WALLPAPER" ] && [ ! -f "$WALLPAPER" ]; then
 fi
 
 # Calcula as cores finais. A saída são linhas CHAVE=valor.
-palette=$(python3 - "$background" "$foreground" "$ACCENT" "$(extract_color 0)" <<'PY'
+palette=$(
+    python3 - "$background" "$foreground" "$ACCENT" "$(extract_color 0)" << 'PY'
 import sys
 
 def rgb(value):
@@ -170,7 +171,10 @@ print(f'CT_TEXT={contrast(text, base):.2f}')
 print(f'CT_MUTED={contrast(muted, base):.2f}')
 print(f'CT_BUTTON={contrast(on_accent, accent):.2f}')
 PY
-) || { echo "ERRO: falha ao calcular a paleta do SDDM." >&2; exit 1; }
+) || {
+    echo "ERRO: falha ao calcular a paleta do SDDM." >&2
+    exit 1
+}
 
 declare -A P=()
 while IFS='=' read -r key value; do

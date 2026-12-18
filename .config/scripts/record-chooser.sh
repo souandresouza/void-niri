@@ -13,7 +13,7 @@ set -u
 # seletor se recusa a abrir ("Rofi already running?"). Remove só se o PID
 # não existir mais.
 pidfile="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/rofi.pid"
-if [[ -f "$pidfile" ]] && ! kill -0 "$(cat "$pidfile" 2>/dev/null)" 2>/dev/null; then
+if [[ -f "$pidfile" ]] && ! kill -0 "$(cat "$pidfile" 2> /dev/null)" 2> /dev/null; then
     rm -f "$pidfile"
 fi
 

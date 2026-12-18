@@ -94,13 +94,13 @@ EOF
 echo "✅ Configuração gerada em $KITTY_FILE"
 
 # Recarrega o Kitty se estiver em execução
-if pgrep -x kitty >/dev/null 2>&1; then
+if pgrep -x kitty > /dev/null 2>&1; then
     # 'load-config' relê o kitty.conf inteiro, já seguindo os includes.
     # Precisa de allow_remote_control + listen_on no kitty.conf.
-    if kitty @ load-config >/dev/null 2>&1; then
+    if kitty @ load-config > /dev/null 2>&1; then
         echo "✅ Kitty recarregado"
     else
-        pkill -SIGUSR1 -x kitty 2>/dev/null || true
+        pkill -SIGUSR1 -x kitty 2> /dev/null || true
         echo "✅ Kitty recarregado (SIGUSR1)"
     fi
 else

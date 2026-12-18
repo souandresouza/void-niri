@@ -56,11 +56,11 @@ for i in 1 2 3 4 5 6; do
     max=$r
     min=$r
     for v in "$g" "$b"; do
-        (( v > max )) && max=$v
-        (( v < min )) && min=$v
+        ((v > max)) && max=$v
+        ((v < min)) && min=$v
     done
-    score=$(( max - min ))
-    if (( score > best_score )); then
+    score=$((max - min))
+    if ((score > best_score)); then
         best_score=$score
         accent="$c"
     fi
@@ -73,6 +73,7 @@ if [ -z "$background" ] || [ -z "$foreground" ] || [ -z "$accent" ]; then
 fi
 
 ACCENT_COLOR="$accent"
+export ACCENT_COLOR
 theme_save_state
 
 mkdir -p "$THEME_RENDER_DIR"
@@ -106,6 +107,6 @@ echo "✅ Cores do GTK atualizadas (accent: $accent)"
 echo "✅ Fonte do kitty aplicada: $FONT_FAMILY $FONT_SIZE"
 
 # O kitty so aplica fonte nova em processo vivo; recarrega pelas instancias.
-if command -v kitty >/dev/null 2>&1; then
-    pkill -USR1 -x kitty 2>/dev/null && echo "✅ Kitty recarregado" || true
+if command -v kitty > /dev/null 2>&1; then
+    pkill -USR1 -x kitty 2> /dev/null && echo "✅ Kitty recarregado" || true
 fi

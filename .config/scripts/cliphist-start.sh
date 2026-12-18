@@ -10,7 +10,7 @@
 
 set -u
 
-if pgrep -f 'wl-paste --watch cliphist store' >/dev/null 2>&1; then
+if pgrep -f 'wl-paste --watch cliphist store' > /dev/null 2>&1; then
     exit 0
 fi
 

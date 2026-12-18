@@ -30,7 +30,7 @@ fi
 
 mkdir -p "$THEME_DIR"
 
-if ! python3 - "$COLORS_FILE" "$TEMPLATE" "$THEME_DIR" <<'PYEOF'
+if ! python3 - "$COLORS_FILE" "$TEMPLATE" "$THEME_DIR" << 'PYEOF'
 import json, re, sys, colorsys
 
 colors_file, template, theme_dir = sys.argv[1:4]
@@ -169,8 +169,8 @@ fi
 echo "✅ Tema gerado em $THEME_DIR"
 
 # O qBittorrent só lê o tema no startup, então avisamos em vez de reiniciar.
-if pgrep -x qbittorrent >/dev/null 2>&1; then
-    if command -v notify-send >/dev/null 2>&1; then
+if pgrep -x qbittorrent > /dev/null 2>&1; then
+    if command -v notify-send > /dev/null 2>&1; then
         notify-send -a qBittorrent "Tema pywal" \
             "Cores atualizadas. Reinicie o qBittorrent para aplicar."
     fi
