@@ -6,6 +6,7 @@ alsa-pipewire
 alsa-plugins
 alsa-utils
 android-udev-rules
+android-tools
 awww
 base-devel
 base-system
@@ -75,6 +76,7 @@ libdvdcss
 liberation-fonts-ttf
 libgsf
 libheif
+libnotify
 libopenraw
 libpulseaudio
 libreoffice
@@ -118,6 +120,7 @@ polkit-kde-agent
 poppler-glib
 power-profiles-daemon
 pv
+pulseaudio-utils
 python3
 pywal
 qbittorrent
@@ -180,10 +183,12 @@ xdg-user-dirs
 xdg-utils
 xf86-video-amdgpu
 xfsprogs
+xrandr
 yazi
 zathura-pdf-mupdf
 zbar
 zenity
+zip
 zramen
 xwayland-satellite
 xdg-desktop-portal-gnome

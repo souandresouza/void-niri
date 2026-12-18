@@ -15,7 +15,7 @@ REPO_URL="https://github.com/souandresouza/void-niri.git"
 DEST="${VOID_NIRI_DIR:-$HOME/void-niri}"
 CLONE_ONLY="${1:-}"
 
-if ! command -v git >/dev/null 2>&1; then
+if ! command -v git > /dev/null 2>&1; then
     printf '[void] git nao encontrado; instalando...\n'
     if [ "$(id -u)" -eq 0 ]; then
         xbps-install -S git

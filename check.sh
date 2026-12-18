@@ -1,34 +1,54 @@
 #!/usr/bin/env bash
 # =============================================================================
-# check.sh -- valida sintaxe dos scripts e dependências do void-niri
+# check.sh -- valida sintaxe, estilo, dependências e manifest do void-niri
 # =============================================================================
 #
 # Uso:
-#   ./check.sh               Valida todos os scripts (sh -n / bash -n)
-#   ./check.sh --shellcheck  Também roda shellcheck quando disponível
-#   ./check.sh --deps        Verifica os comandos usados pelo ambiente
-#   ./check.sh --all         Sintaxe + shellcheck + dependências
+#   ./check.sh                  Sintaxe de todos os scripts (sh -n / bash -n)
+#   ./check.sh --shellcheck     ShellCheck em todos os scripts (severidade warning)
+#   ./check.sh --shfmt          Verifica formatação de todos os scripts (shfmt -d)
+#   ./check.sh --deps           Verifica comandos usados pelo ambiente
+#   ./check.sh --deps-manifest  Valida manifest de dependências x pacotes XBPS
+#   ./check.sh --all            Tudo acima
 
 set -u
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 FAILED=0
 USE_SHELLCHECK=0
+CHECK_SH_FMT=0
 CHECK_DEPS=0
+CHECK_MANIFEST=0
 
 while (($#)); do
     case "$1" in
         --shellcheck) USE_SHELLCHECK=1 ;;
-        --deps)       CHECK_DEPS=1 ;;
-        --all)        USE_SHELLCHECK=1; CHECK_DEPS=1 ;;
-        --help|-h)
-            sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^#//'
+        --shfmt) CHECK_SH_FMT=1 ;;
+        --deps) CHECK_DEPS=1 ;;
+        --deps-manifest) CHECK_MANIFEST=1 ;;
+        --all)
+            USE_SHELLCHECK=1
+            CHECK_SH_FMT=1
+            CHECK_DEPS=1
+            CHECK_MANIFEST=1
+            ;;
+        --help | -h)
+            sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^#//'
             exit 0
             ;;
-        *) printf 'Opção desconhecida: %s\n' "$1" >&2; exit 1 ;;
+        *)
+            printf 'Opção desconhecida: %s\n' "$1" >&2
+            exit 1
+            ;;
     esac
     shift
 done
+
+# Coleta todos os scripts shell do repositório (uma vez).
+SCRIPTS=()
+while IFS= read -r -d '' f; do
+    SCRIPTS+=("$f")
+done < <(find "$REPO_DIR" -name "*.sh" -not -path "*/.git/*" -print0 | sort -z)
 
 if [[ "$CHECK_DEPS" -eq 1 ]]; then
     # Comandos exigidos pela sessão (devem estar no void_install_pkgs.txt).
@@ -43,7 +63,7 @@ if [[ "$CHECK_DEPS" -eq 1 ]]; then
 
     printf 'Dependências obrigatórias:\n'
     for cmd in "${REQUIRED[@]}"; do
-        if command -v "$cmd" >/dev/null 2>&1; then
+        if command -v "$cmd" > /dev/null 2>&1; then
             printf '  ok       %s\n' "$cmd"
         else
             printf '  FALTANDO %s\n' "$cmd"
@@ -53,7 +73,7 @@ if [[ "$CHECK_DEPS" -eq 1 ]]; then
 
     printf 'Opcionais:\n'
     for cmd in "${OPTIONAL[@]}"; do
-        if command -v "$cmd" >/dev/null 2>&1; then
+        if command -v "$cmd" > /dev/null 2>&1; then
             printf '  ok       %s\n' "$cmd"
         else
             printf '  ausente  %s\n' "$cmd"
@@ -61,21 +81,32 @@ if [[ "$CHECK_DEPS" -eq 1 ]]; then
     done
 fi
 
-# Por padrão faz lint só dos scripts "core" (raiz + niri). Os scripts de
-# .config/scripts têm lint gradual (muitos legados); valide-os manualmente.
-SHELLCHECK_TARGETS=(
-    "$REPO_DIR"/bootstrap.sh
-    "$REPO_DIR"/install.sh
-    "$REPO_DIR"/setup-root-void.sh
-    "$REPO_DIR"/deploy.sh
-    "$REPO_DIR"/check.sh
-)
+if [[ "$CHECK_MANIFEST" -eq 1 ]]; then
+    manifest="$REPO_DIR/tests/deps-manifest.tsv"
+    pkgs="$REPO_DIR/void_install_pkgs.txt"
+    if [[ ! -f "$manifest" ]]; then
+        printf 'ERRO: manifest não encontrado: %s\n' "$manifest" >&2
+        FAILED=1
+    elif [[ ! -f "$pkgs" ]]; then
+        printf 'ERRO: lista de pacotes não encontrada: %s\n' "$pkgs" >&2
+        FAILED=1
+    else
+        printf 'Manifest de dependências (obrigatórias x void_install_pkgs.txt):\n'
+        while IFS=$'\t' read -r cmd pkg required; do
+            [[ -z "${cmd:-}" || "$cmd" == \#* ]] && continue
+            [[ "${required:-1}" == "1" ]] || continue
+            if grep -qxF "$pkg" "$pkgs"; then
+                printf '  ok       %-20s -> %s\n' "$cmd" "$pkg"
+            else
+                printf '  FALTANDO %-20s -> %s (ausente em void_install_pkgs.txt)\n' "$cmd" "$pkg"
+                FAILED=1
+            fi
+        done < "$manifest"
+    fi
+fi
 
-while IFS= read -r -d '' f; do
-    SHELLCHECK_TARGETS+=("$f")
-done < <(find "$REPO_DIR/.config/niri/scripts" -name "*.sh" -print0 2>/dev/null | sort -z)
-
-while IFS= read -r -d '' f; do
+# Sintaxe: usa o interpretador indicado pelo shebang.
+for f in "${SCRIPTS[@]}"; do
     if head -1 "$f" | grep -q "/bin/sh"; then
         interpreter="sh"
     else
@@ -85,21 +116,38 @@ while IFS= read -r -d '' f; do
     if ! "$interpreter" -n "$f"; then
         printf 'ERRO (sintaxe): %s\n' "$f"
         FAILED=1
-        continue
     fi
-done < <(find "$REPO_DIR" -name "*.sh" -not -path "*/.git/*" -print0 | sort -z)
+done
 
 if [[ "$USE_SHELLCHECK" -eq 1 ]]; then
-    if command -v shellcheck >/dev/null 2>&1; then
-        for f in "${SHELLCHECK_TARGETS[@]}"; do
-            [[ -f "$f" ]] || continue
-            if ! shellcheck -x "$f"; then
+    if command -v shellcheck > /dev/null 2>&1; then
+        for f in "${SCRIPTS[@]}"; do
+            if ! shellcheck -x -S warning "$f"; then
                 printf 'ERRO (shellcheck): %s\n' "$f"
                 FAILED=1
             fi
         done
     else
         printf 'AVISO: shellcheck não encontrado; pulando lint.\n' >&2
+    fi
+fi
+
+if [[ "$CHECK_SH_FMT" -eq 1 ]]; then
+    if command -v shfmt > /dev/null 2>&1; then
+        fmt_bad=0
+        while IFS= read -r f; do
+            [[ -n "$f" ]] || continue
+            printf 'ERRO (shfmt): %s\n' "$f"
+            fmt_bad=1
+        done < <(shfmt -l "${SCRIPTS[@]}")
+        if [[ "$fmt_bad" -eq 0 ]]; then
+            printf 'shfmt: formatação ok (%d scripts).\n' "${#SCRIPTS[@]}"
+        else
+            FAILED=1
+            printf 'Dica: rode "shfmt -w" nos arquivos acima.\n' >&2
+        fi
+    else
+        printf 'AVISO: shfmt não encontrado; pulando verificação de formatação.\n' >&2
     fi
 fi
 

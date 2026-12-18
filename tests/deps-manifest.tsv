@@ -1,0 +1,68 @@
+# Manifesto de dependências: comando<TAB>pacote XBPS<TAB>obrigatório(1/0)
+# Usado por `./check.sh --deps-manifest` para garantir que todo comando
+# obrigatório do ambiente tem o pacote correspondente em void_install_pkgs.txt.
+#
+# Obrigatório = necessário para a sessão/scripts padrão funcionarem.
+# Opcional    = alternativa ou recurso extra (não bloqueia a instalação).
+
+# Sessão / compositor
+niri	niri	1
+waybar	Waybar	1
+mako	mako	1
+makoctl	mako	1
+rofi	rofi	1
+swaybg	swaybg	1
+swayidle	swayidle	1
+swaylock	swaylock	1
+
+# Captura / portal
+grim	grim	1
+slurp	slurp	1
+wl-copy	wl-clipboard	1
+wl-paste	wl-clipboard	1
+cliphist	cliphist	1
+satty	satty	1
+zbarimg	zbar	1
+tesseract-ocr	tesseract-ocr	1
+python3	python3	1
+wlr-randr	wlr-randr	1
+
+# Áudio / brilho / notificações
+pactl	pulseaudio-utils	1
+pacat	pulseaudio-utils	1
+pw-metadata	pipewire	1
+light	light	1
+brightnessctl	brightnessctl	1
+notify-send	libnotify	1
+
+# Terminal / utilitários
+kitty	kitty	1
+jq	jq	1
+rsync	rsync	1
+fzf	fzf	1
+xdg-user-dir	xdg-user-dirs	1
+wlsunset	wlsunset	1
+
+# Login / sistema
+greetd	greetd	1
+tuigreet	tuigreet	1
+dbus-run-session	dbus	1
+
+# Mídia / tema
+magick	ImageMagick	1
+gpu-screen-recorder	gpu-screen-recorder	1
+zip	zip	1
+xrandr	xrandr	1
+wal	pywal	1
+
+# Android
+adb	android-tools	1
+scrcpy	scrcpy	1
+
+# Alternativas / opcionais
+convert	ImageMagick	0
+identify	ImageMagick	0
+wl-screenrec	wl-screenrec	0
+wtype	wtype	0
+sddm	sddm	0
+geoclue2-agent	geoclue2	0

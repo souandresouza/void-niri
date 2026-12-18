@@ -12,7 +12,10 @@
 
 set -eu
 
-die() { printf '[void] ERRO: %s\n' "$*" >&2; exit 1; }
+die() {
+    printf '[void] ERRO: %s\n' "$*" >&2
+    exit 1
+}
 log() { printf '[void] %s\n' "$*"; }
 
 usage() {
@@ -32,11 +35,25 @@ TARGET_USER=""
 
 for arg in "$@"; do
     case "$arg" in
-        --pkgs)   DO_PKGS=1; EXPLICIT=1 ;;
-        --deploy) DO_DEPLOY=1; EXPLICIT=1 ;;
-        --system) DO_SYSTEM=1; EXPLICIT=1 ;;
-        --all)    DO_PKGS=1; DO_DEPLOY=1; DO_SYSTEM=1; EXPLICIT=1 ;;
-        --help|-h) usage ;;
+        --pkgs)
+            DO_PKGS=1
+            EXPLICIT=1
+            ;;
+        --deploy)
+            DO_DEPLOY=1
+            EXPLICIT=1
+            ;;
+        --system)
+            DO_SYSTEM=1
+            EXPLICIT=1
+            ;;
+        --all)
+            DO_PKGS=1
+            DO_DEPLOY=1
+            DO_SYSTEM=1
+            EXPLICIT=1
+            ;;
+        --help | -h) usage ;;
         --*) die "opção desconhecida: $arg" ;;
         *) TARGET_USER="$arg" ;;
     esac
@@ -53,7 +70,7 @@ if [ -z "$TARGET_USER" ] || [ "$TARGET_USER" = "root" ]; then
     TARGET_USER=$(awk -F: '$3>=1000 && $3<65534 && $7 !~ /nologin|false/ {print $1; exit}' /etc/passwd || true)
 fi
 [ -n "$TARGET_USER" ] || die "usuario nao detectado; passe: sudo sh $0 [opcoes] seuuser"
-id "$TARGET_USER" >/dev/null 2>&1 || die "usuario '$TARGET_USER' nao existe"
+id "$TARGET_USER" > /dev/null 2>&1 || die "usuario '$TARGET_USER' nao existe"
 
 USER_HOME=$(getent passwd "$TARGET_USER" | cut -d: -f6)
 [ -n "$USER_HOME" ] || die "home de '$TARGET_USER' nao encontrado"
@@ -71,7 +88,7 @@ done
 if [ "$DO_PKGS" -eq 1 ]; then
     PKGS_FILE="$SCRIPT_DIR/void_install_pkgs.txt"
     [ -f "$PKGS_FILE" ] || die "lista de pacotes não encontrada: $PKGS_FILE"
-    command -v xbps-install >/dev/null 2>&1 || die "xbps-install não encontrado (este passo requer Void Linux)"
+    command -v xbps-install > /dev/null 2>&1 || die "xbps-install não encontrado (este passo requer Void Linux)"
     log "instalando pacotes de $PKGS_FILE"
     # shellcheck disable=SC2046
     xbps-install -Suy $(grep -vE '^\s*(#|$)' "$PKGS_FILE")
@@ -81,7 +98,7 @@ if [ "$DO_DEPLOY" -eq 1 ]; then
     [ -x "$SCRIPT_DIR/deploy.sh" ] || die "deploy.sh não encontrado/executável em $SCRIPT_DIR"
     log "aplicando dotfiles para $TARGET_USER (deploy.sh)"
     # Roda como usuário alvo para que ~/.config e backups apontem para o home correto.
-    if command -v runuser >/dev/null 2>&1; then
+    if command -v runuser > /dev/null 2>&1; then
         runuser -u "$TARGET_USER" -- env HOME="$USER_HOME" bash "$SCRIPT_DIR/deploy.sh"
     else
         su - "$TARGET_USER" -c "bash '$SCRIPT_DIR/deploy.sh'"

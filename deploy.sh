@@ -12,7 +12,7 @@
 #   ./deploy.sh --help       Ajuda
 #
 # Não usa symlinks: os arquivos são copiados. Backups dos arquivos substituídos
-# ficam em ~/.cache/void-niri/backups/<timestamp>/.
+# ficam em ~/.cache/void-niri/backups/<timestamp>/ (push e --pull).
 #
 # Arquivos de tema gerados (cores do wallpaper) nunca são copiados do repo nem
 # voltam no --pull; quando faltam em ~/.config são semeados a partir de
@@ -67,7 +67,10 @@ usage() {
 
 log() { printf '[deploy.sh] %s\n' "$*"; }
 warn() { printf '[deploy.sh] AVISO: %s\n' "$*" >&2; }
-err() { printf '[deploy.sh] ERRO: %s\n' "$*" >&2; exit 1; }
+err() {
+    printf '[deploy.sh] ERRO: %s\n' "$*" >&2
+    exit 1
+}
 
 # Monta os --exclude do rsync para os arquivos gerados de um alvo.
 generated_excludes() {
@@ -89,12 +92,12 @@ collect_generated_excludes() {
 
 while (($#)); do
     case "$1" in
-        --pull)     MODE="pull" ;;
+        --pull) MODE="pull" ;;
         --generate) GENERATE=1 ;;
-        --prune)    PRUNE=1 ;;
-        --dry-run)  DRY_RUN=1 ;;
-        --help|-h)  usage ;;
-        *)          err "Opção desconhecida: $1 (use --help)" ;;
+        --prune) PRUNE=1 ;;
+        --dry-run) DRY_RUN=1 ;;
+        --help | -h) usage ;;
+        *) err "Opção desconhecida: $1 (use --help)" ;;
     esac
     shift
 done
@@ -102,7 +105,7 @@ done
 [[ "$MODE" == "pull" && "$GENERATE" -eq 1 ]] && err "--pull e --generate não podem ser usados juntos"
 [[ "$MODE" == "pull" && "$PRUNE" -eq 1 ]] && err "--pull e --prune não podem ser usados juntos"
 
-command -v rsync >/dev/null 2>&1 || err "rsync não encontrado (instale com: sudo xbps-install -S rsync)"
+command -v rsync > /dev/null 2>&1 || err "rsync não encontrado (instale com: sudo xbps-install -S rsync)"
 
 BACKUP_ROOT="$CACHE_DIR/backups/$(date +%Y%m%d-%H%M%S)-$$"
 
@@ -117,7 +120,10 @@ push_target() {
     local dst="$CONFIG_DIR/$name"
     local -a GEN_ARGS=()
 
-    [[ -d "$src" ]] || { warn "Origem não encontrada, ignorando: $src"; return; }
+    [[ -d "$src" ]] || {
+        warn "Origem não encontrada, ignorando: $src"
+        return
+    }
     collect_generated_excludes "$name"
 
     # Remove symlink antigo para nunca escrever dentro do repo.
@@ -157,7 +163,10 @@ pull_target() {
     local dst="$REPO_DIR/.config/$name"
     local -a GEN_ARGS=()
 
-    [[ -d "$src" ]] || { warn "Origem não encontrada, ignorando: $src"; return; }
+    [[ -d "$src" ]] || {
+        warn "Origem não encontrada, ignorando: $src"
+        return
+    }
     collect_generated_excludes "$name"
 
     # Só o wallpaper padrão é versionado; os demais são pessoais.
@@ -166,6 +175,9 @@ pull_target() {
             if [[ "$DRY_RUN" -eq 1 ]]; then
                 log "Copiaria $src/default-dark.png -> $dst/default-dark.png"
             else
+                prepare_backup_dir
+                mkdir -p "$BACKUP_ROOT/repo/$name"
+                [[ -f "$dst/default-dark.png" ]] && cp -p "$dst/default-dark.png" "$BACKUP_ROOT/repo/$name/default-dark.png"
                 mkdir -p "$dst"
                 cp -p "$src/default-dark.png" "$dst/default-dark.png"
                 log "Copiado: default-dark.png"
@@ -176,11 +188,14 @@ pull_target() {
         return
     fi
 
-    local args=(-a "${GEN_ARGS[@]}" --itemize-changes
+    local args=(-a "${GEN_ARGS[@]}" --backup --backup-dir="$BACKUP_ROOT/repo/$name" --itemize-changes
         --exclude='*.bak-*' --exclude='*~' --exclude='*.tmp'
         --exclude='__pycache__/' --exclude='*.pyc')
     [[ "$DRY_RUN" -eq 1 ]] && args+=(-n)
-    [[ "$DRY_RUN" -eq 0 ]] && mkdir -p "$dst"
+    if [[ "$DRY_RUN" -eq 0 ]]; then
+        prepare_backup_dir
+        mkdir -p "$dst"
+    fi
 
     log "Copiando $src -> $dst"
     rsync "${args[@]}" "$src/" "$dst/"
@@ -212,7 +227,10 @@ seed_generated() {
     for rel in "${GENERATED[@]}"; do
         src="$DEFAULTS_DIR/$rel"
         dst="$CONFIG_DIR/$rel"
-        [[ -f "$src" ]] || { warn "Default ausente: $src"; continue; }
+        [[ -f "$src" ]] || {
+            warn "Default ausente: $src"
+            continue
+        }
         [[ -e "$dst" ]] && continue
 
         if [[ "$DRY_RUN" -eq 1 ]]; then
@@ -230,11 +248,17 @@ pull_home_file() {
     local src="$HOME/$name"
     local dst="$REPO_DIR/$name"
 
-    [[ -f "$src" ]] || { warn "Arquivo não encontrado, ignorando: $src"; return; }
+    [[ -f "$src" ]] || {
+        warn "Arquivo não encontrado, ignorando: $src"
+        return
+    }
 
     if [[ "$DRY_RUN" -eq 1 ]]; then
         log "Copiaria $src -> $dst"
     else
+        prepare_backup_dir
+        mkdir -p "$BACKUP_ROOT/repo/home"
+        [[ -f "$dst" ]] && cp -p "$dst" "$BACKUP_ROOT/repo/home/$name"
         cp -p "$src" "$dst"
         log "Copiado: $name"
     fi
@@ -245,11 +269,17 @@ pull_config_file() {
     local src="$CONFIG_DIR/$name"
     local dst="$REPO_DIR/.config/$name"
 
-    [[ -f "$src" ]] || { warn "Arquivo não encontrado, ignorando: $src"; return; }
+    [[ -f "$src" ]] || {
+        warn "Arquivo não encontrado, ignorando: $src"
+        return
+    }
 
     if [[ "$DRY_RUN" -eq 1 ]]; then
         log "Copiaria $src -> $dst"
     else
+        prepare_backup_dir
+        mkdir -p "$BACKUP_ROOT/repo/config"
+        [[ -f "$dst" ]] && cp -p "$dst" "$BACKUP_ROOT/repo/config/$(basename "$name")"
         mkdir -p "$(dirname "$dst")"
         cp -p "$src" "$dst"
         log "Copiado: $name"
@@ -261,7 +291,10 @@ push_config_file() {
     local src="$REPO_DIR/.config/$name"
     local dst="$CONFIG_DIR/$name"
 
-    [[ -f "$src" ]] || { warn "Arquivo não encontrado, ignorando: $src"; return; }
+    [[ -f "$src" ]] || {
+        warn "Arquivo não encontrado, ignorando: $src"
+        return
+    }
 
     # Remove symlink antigo para não seguir link e sobrescrever alvo fora do esperado.
     if [[ -L "$dst" ]]; then
@@ -292,7 +325,10 @@ push_home_file() {
     local src="$REPO_DIR/$name"
     local dst="$HOME/$name"
 
-    [[ -f "$src" ]] || { warn "Arquivo não encontrado, ignorando: $src"; return; }
+    [[ -f "$src" ]] || {
+        warn "Arquivo não encontrado, ignorando: $src"
+        return
+    }
 
     # Remove symlink antigo para não seguir link e sobrescrever alvo fora do esperado.
     if [[ -L "$dst" ]]; then
@@ -346,7 +382,7 @@ if [[ "$MODE" == "push" ]]; then
     [[ "$GENERATE" -eq 1 ]] && generate_theme
 fi
 
-if [[ "$MODE" == "push" && "$DRY_RUN" -eq 0 && -d "$BACKUP_ROOT" ]]; then
+if [[ "$DRY_RUN" -eq 0 && -d "$BACKUP_ROOT" ]]; then
     log "Backups desta execução: $BACKUP_ROOT"
 fi
 if [[ "$MODE" == "pull" ]]; then

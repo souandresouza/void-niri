@@ -120,13 +120,30 @@ Restaure apenas o que precisar (o backup guarda o estado anterior dos itens subs
 ## Verificação
 
 ```sh
-./check.sh              # sintaxe de todos os scripts .sh
-./check.sh --shellcheck # sintaxe + ShellCheck dos scripts core (raiz + niri/scripts)
-./check.sh --deps       # dependências do ambiente
-./check.sh --all        # shellcheck (core) + deps
+./check.sh                  # sintaxe de todos os scripts .sh
+./check.sh --shellcheck     # ShellCheck em todos os scripts (severidade warning)
+./check.sh --shfmt          # verifica formatação (shfmt -d) de todos os scripts
+./check.sh --deps           # dependências do ambiente (comandos instalados)
+./check.sh --deps-manifest  # comandos obrigatórios x pacotes em void_install_pkgs.txt
+./check.sh --all            # tudo acima
 ```
 
-CI: `.github/workflows/ci.yml` roda `./check.sh --shellcheck` em push/PR.
+Formatação: `shfmt -w` usa as opções de `.editorconfig` (4 espaços, `case` indentado).
+Manifesto de dependências: `tests/deps-manifest.tsv` (comando → pacote XBPS → obrigatório/opcional).
+
+Testes:
+
+```sh
+bash tests/test_deploy.sh         # --dry-run, --prune, backups no push/pull
+bash tests/test_clean_install.sh  # instalação em HOME/XDG vazios
+```
+
+CI (`.github/workflows/ci.yml`), em push/PR:
+
+- **lint** — sintaxe + ShellCheck (todos os scripts) + shfmt + manifest de dependências;
+- **tests** — `test_deploy.sh` e `test_clean_install.sh`;
+- **clean-install** — os mesmos testes dentro de um container Void Linux (`ghcr.io/void-linux/void-glibc-full`).
+
 
 ## Licença
 

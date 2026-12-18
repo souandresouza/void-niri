@@ -20,7 +20,10 @@
 
 set -euo pipefail
 
-[[ "$(id -u)" -eq 0 ]] || { echo "Erro: rode como root (use: sudo ./setup-root-void.sh [usuario])"; exit 1; }
+[[ "$(id -u)" -eq 0 ]] || {
+    echo "Erro: rode como root (use: sudo ./setup-root-void.sh [usuario])"
+    exit 1
+}
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TARGET_USER="${1:-${SUDO_USER:-}}"
@@ -31,20 +34,51 @@ else
     GREETD_CONFIG_SRC=""
 fi
 
+BACKUP_DIR="/var/backups/void-niri/setup-$(date +%Y%m%d-%H%M%S)-$$"
+CHANGES_MADE=0
+
+backup_file() {
+    local path="$1"
+    [[ -e "$path" || -L "$path" ]] || return 0
+    mkdir -p "$BACKUP_DIR$(dirname "$path")"
+    cp -a "$path" "$BACKUP_DIR$path"
+}
+
+rollback() {
+    local rc=$?
+    if [[ $rc -ne 0 && $CHANGES_MADE -eq 1 && -d "$BACKUP_DIR" ]]; then
+        echo "==> ERRO: revertendo alterações de sistema (rollback)" >&2
+        # Restaura arquivos copiados.
+        while IFS= read -r -d '' bak; do
+            local target="${bak#"$BACKUP_DIR"}"
+            mkdir -p "$(dirname "$target")"
+            cp -a "$bak" "$target"
+            echo "     restaurado: $target" >&2
+        done < <(find "$BACKUP_DIR" -type f -o -type l -print0 | sort -z)
+        echo "     rollback concluído (backup: $BACKUP_DIR)" >&2
+    fi
+    exit "$rc"
+}
+trap rollback EXIT
+
+mark_change() { CHANGES_MADE=1; }
+
 echo "==> 1/6  /tmp"
 chmod 1777 /tmp
 
 echo "==> 2/6  tuigreet"
 mkdir -p /usr/local/bin
 if [[ -f "$REPO_DIR/bin/tuigreet" ]]; then
+    backup_file /usr/local/bin/tuigreet
+    mark_change
     install -m 0755 "$REPO_DIR/bin/tuigreet" /usr/local/bin/tuigreet
     echo "     instalado a partir de bin/tuigreet"
 fi
 
-if command -v tuigreet >/dev/null 2>&1; then
+if command -v tuigreet > /dev/null 2>&1; then
     echo "     ok: $(command -v tuigreet)"
 else
-    cat >&2 <<'EOF'
+    cat >&2 << 'EOF'
      ERRO: tuigreet não encontrado.
      Instale pelo gerenciador de pacotes (recomendado):
        sudo xbps-install -S greetd tuigreet
@@ -62,7 +96,7 @@ if [[ -n "$GREETD_CONFIG_SRC" ]]; then
     # Personaliza o autologin inicial (evita usuário hardcoded do repo).
     # Só mexe se houver um bloco initial_session ativo; não ativa autologin por padrão.
     if grep -q '^user = "andre"$' "$tmp_config"; then
-        if [[ -n "$TARGET_USER" && "$TARGET_USER" != "root" ]] && id "$TARGET_USER" >/dev/null 2>&1; then
+        if [[ -n "$TARGET_USER" && "$TARGET_USER" != "root" ]] && id "$TARGET_USER" > /dev/null 2>&1; then
             sed -i "s/^user = \"andre\"$/user = \"${TARGET_USER}\"/" "$tmp_config"
             echo "     initial_session user: $TARGET_USER"
         else
@@ -75,6 +109,19 @@ if [[ -n "$GREETD_CONFIG_SRC" ]]; then
     else
         echo "     sem autologin inicial (opcional: descomente em /etc/greetd/config.toml)"
     fi
+    # Valida antes de tocar /etc.
+    if command -v greetd > /dev/null 2>&1; then
+        if ! greetd --check-config -c "$tmp_config" > /tmp/void-niri-greetd-check.log 2>&1; then
+            echo "     ERRO: config do greetd inválida (greetd --check-config). Veja /tmp/void-niri-greetd-check.log" >&2
+            rm -f "$tmp_config"
+            exit 1
+        fi
+        echo "     config validada (greetd --check-config)"
+    else
+        echo "     AVISO: greetd não instalado; pulando validação de config"
+    fi
+    backup_file /etc/greetd/config.toml
+    mark_change
     install -m 0644 "$tmp_config" /etc/greetd/config.toml
     rm -f "$tmp_config"
 else
@@ -86,7 +133,9 @@ echo "==> 4/6  sessão niri com D-Bus"
 # funcionam. dbus-run-session cria um bus dedicado e exporta as variáveis
 # para o compositor e todos os filhos.
 mkdir -p /usr/share/wayland-sessions
-cat > /usr/share/wayland-sessions/niri.desktop <<'EOF'
+backup_file /usr/share/wayland-sessions/niri.desktop
+mark_change
+cat > /usr/share/wayland-sessions/niri.desktop << 'EOF'
 [Desktop Entry]
 Name=Niri
 Comment=Niri (Wayland)
@@ -96,13 +145,22 @@ DesktopNames=niri
 EOF
 # Protege contra sobrescrita por atualização de pacote, se aplicável.
 mkdir -p /etc/xbps.d
+backup_file /etc/xbps.d/10-niri-session.conf
+mark_change
 printf 'noextract=/usr/share/wayland-sessions/niri.desktop\n' \
     > /etc/xbps.d/10-niri-session.conf
 
 echo "==> 5/6  portals (xdg-desktop-portal)"
 PORTALS_SRC="$REPO_DIR/etc/xdg/xdg-desktop-portal/niri-portals.conf"
 if [[ -f "$PORTALS_SRC" ]]; then
+    # Validação básica antes de tocar /etc.
+    if ! grep -q '^\[preferred\]' "$PORTALS_SRC"; then
+        echo "     ERRO: portal config inválida (falta seção [preferred]): $PORTALS_SRC" >&2
+        exit 1
+    fi
     mkdir -p /etc/xdg/xdg-desktop-portal
+    backup_file /etc/xdg/xdg-desktop-portal/niri-portals.conf
+    mark_change
     install -m 0644 "$PORTALS_SRC" /etc/xdg/xdg-desktop-portal/niri-portals.conf
     echo "     ok: /etc/xdg/xdg-desktop-portal/niri-portals.conf"
 else
