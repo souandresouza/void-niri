@@ -36,21 +36,21 @@ mkdir -p "$HW/sys/bus/pci/devices" "$HW/sys/class/drm" "$HW/sys/class/power_supp
     "$HW/sys/class/dmi/id" "$HW/proc"
 
 add_pci_gpu() {
-    local slot="$1" vendor="$2" device="$3" driver="$4"
-    local dev="$HW/sys/bus/pci/devices/$slot"
+    local root="$1" slot="$2" vendor="$3" device="$4" driver="$5"
+    local dev="$root/sys/bus/pci/devices/$slot"
     mkdir -p "$dev"
     printf '%s\n' "$vendor" > "$dev/vendor"
     printf '%s\n' "$device" > "$dev/device"
     printf '0x030000\n' > "$dev/class"
     if [[ -n "$driver" ]]; then
-        mkdir -p "$HW/sys/bus/pci/drivers/$driver"
+        mkdir -p "$root/sys/bus/pci/drivers/$driver"
         ln -s "../../drivers/$driver" "$dev/driver"
     fi
 }
 
 # 1) AMD + NVIDIA, CPU Intel, notebook, duas saídas e manifesto parcial.
-add_pci_gpu "0000:01:00.0" "0x1002" "0x73bf" "amdgpu"
-add_pci_gpu "0000:02:00.0" "0x10de" "0x2204" ""
+add_pci_gpu "$HW" "0000:01:00.0" "0x1002" "0x73bf" "amdgpu"
+add_pci_gpu "$HW" "0000:02:00.0" "0x10de" "0x2204" ""
 printf 'DRIVER=nvidia\n' > "$HW/sys/bus/pci/devices/0000:02:00.0/uevent"
 printf 'vendor_id\t: GenuineIntel\nmodel name\t: teste\n' > "$HW/proc/cpuinfo"
 printf '10\n' > "$HW/sys/class/dmi/id/chassis_type"
@@ -86,19 +86,7 @@ assert_contains "resumo compara manifesto" "$TMP/rich.txt" "sugestões foram com
 HW2="$TMP/hw2"
 mkdir -p "$HW2/sys/bus/pci/devices" "$HW2/sys/class/drm" "$HW2/sys/class/power_supply" \
     "$HW2/sys/class/dmi/id" "$HW2/proc"
-add_pci_gpu() {
-    local slot="$1" vendor="$2" device="$3" driver="$4"
-    local dev="$HW2/sys/bus/pci/devices/$slot"
-    mkdir -p "$dev"
-    printf '%s\n' "$vendor" > "$dev/vendor"
-    printf '%s\n' "$device" > "$dev/device"
-    printf '0x030000\n' > "$dev/class"
-    if [[ -n "$driver" ]]; then
-        mkdir -p "$HW2/sys/bus/pci/drivers/$driver"
-        ln -s "../../drivers/$driver" "$dev/driver"
-    fi
-}
-add_pci_gpu "0000:03:00.0" "0x1002" "0x164c" "amdgpu"
+add_pci_gpu "$HW2" "0000:03:00.0" "0x1002" "0x164c" "amdgpu"
 printf 'vendor_id\t: AuthenticAMD\n' > "$HW2/proc/cpuinfo"
 printf '3\n' > "$HW2/sys/class/dmi/id/chassis_type"
 
