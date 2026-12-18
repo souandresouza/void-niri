@@ -31,7 +31,11 @@ cd void-niri
 xargs -a void_install_pkgs.txt xbps-install -Suy
 ```
 
-> Nota: ajuste `void_install_pkgs.txt` ao seu hardware (firmware, gpu, etc.).
+> Nota: rode `sh ./install.sh --detect-hardware` antes de instalar e ajuste
+> `void_install_pkgs.txt`/perfil ao seu hardware (firmware, GPU, notebook). O
+> pré-voo é somente leitura: sugere pacotes (Vulkan/VA-API, NVIDIA nonfree,
+> firmware) mas não instala nada automaticamente. Detalhes em
+> [`docs/hardware.md`](docs/hardware.md).
 
 ## 4) Serviços (runit)
 

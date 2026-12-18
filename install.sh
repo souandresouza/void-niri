@@ -6,6 +6,7 @@
 #   sudo sh install.sh --help
 #   sh install.sh --check-manifest [--profile NOME]  (não requer root)
 #   sh install.sh --list-profiles                    (não requer root)
+#   sh install.sh --detect-hardware [--profile NOME] (não requer root)
 #   sh install.sh --dry-run [--all] [usuario]        (não altera nada)
 #
 # Padrão (sem flags): aplica ajustes de sistema (setup-root-void.sh).
@@ -17,6 +18,7 @@
 # --dry-run mostra o que seria feito, sem alterar o sistema
 # --check-manifest valida o manifesto de pacotes (base ou do perfil) e sai
 # --list-profiles lista os perfis disponíveis
+# --detect-hardware roda o pré-voo de hardware (GPU/firmware/notebook/saídas) e sai
 # =============================================================================
 
 set -eu
@@ -28,7 +30,7 @@ die() {
 log() { printf '[void] %s\n' "$*"; }
 
 usage() {
-    sed -n '2,22p' "$0"
+    sed -n '2,24p' "$0"
     exit 0
 }
 
@@ -42,6 +44,7 @@ DO_SYSTEM=0
 EXPLICIT=0
 DRY_RUN=0
 CHECK_MANIFEST=0
+DETECT_HARDWARE=0
 TARGET_USER=""
 PROFILE=""
 
@@ -83,6 +86,7 @@ while [ $# -gt 0 ]; do
             ;;
         --dry-run) DRY_RUN=1 ;;
         --check-manifest) CHECK_MANIFEST=1 ;;
+        --detect-hardware) DETECT_HARDWARE=1 ;;
         --help | -h) usage ;;
         --*) die "opção desconhecida: $1" ;;
         *)
@@ -161,6 +165,26 @@ if [ "$CHECK_MANIFEST" -eq 1 ]; then
     exit 0
 fi
 
+run_hardware_preflight() {
+    hardware_script="$SCRIPT_DIR/detect-hardware.sh"
+    [ -f "$hardware_script" ] || {
+        log "pré-voo de hardware indisponível: $hardware_script não encontrado"
+        return 0
+    }
+    build_pkgs_list
+    log "pré-voo de hardware (somente leitura; sugestões não instalam nada automaticamente):"
+    sh "$hardware_script" --manifest "$TMP_DIR/valid.txt" || log "AVISO: pré-voo de hardware retornou erro"
+}
+
+if [ "$DETECT_HARDWARE" -eq 1 ]; then
+    build_pkgs_list
+    if [ ! -f "$SCRIPT_DIR/detect-hardware.sh" ]; then
+        die "detect-hardware.sh não encontrado em $SCRIPT_DIR"
+    fi
+    sh "$SCRIPT_DIR/detect-hardware.sh" --manifest "$TMP_DIR/valid.txt"
+    exit 0
+fi
+
 if [ "$DRY_RUN" -eq 0 ] && [ "$(id -u)" -ne 0 ]; then
     die "rode como root: sudo sh $0 [--all] [usuario]"
 fi
@@ -205,6 +229,9 @@ log "usuario alvo: $TARGET_USER ($USER_HOME)"
 if [ "$DRY_RUN" -eq 1 ]; then
     log "[dry-run] nenhuma alteração será feita"
 fi
+
+# [pré-voo] diagnóstico de GPU/firmware/notebook/saídas; nunca instala pacotes.
+run_hardware_preflight
 
 # [root] operações privilegiadas: pacotes e ajustes de sistema.
 if [ "$DO_PKGS" -eq 1 ]; then

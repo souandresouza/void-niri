@@ -128,6 +128,7 @@ Primeiro rode o diagnóstico automatizado (fora da sessão ou dentro dela):
 Checks manuais:
 
 ```sh
+./detect-hardware.sh                                # GPU/firmware/notebook/saídas (somente leitura)
 niri validate --config ~/.config/niri/config.kdl   # config ok?
 niri msg outputs                                    # monitores vistos
 pgrep -a pipewire                                   # áudio

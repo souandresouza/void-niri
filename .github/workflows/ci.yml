@@ -33,7 +33,7 @@ jobs:
         run: ./check.sh --shellcheck --shfmt --deps-manifest --docs --configs
 
   tests:
-    name: Testes (deploy + setup-root + install + doctor + configs + shortcuts)
+    name: Testes (deploy + setup-root + install + hardware + doctor + configs + shortcuts)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -53,6 +53,9 @@ jobs:
 
       - name: Teste do install.sh (manifesto, seletor de pacotes, dry-run)
         run: bash tests/test_install.sh
+
+      - name: Teste do pré-voo de hardware
+        run: bash tests/test_detect_hardware.sh
 
       - name: Teste do doctor.sh
         run: bash tests/test_doctor.sh
@@ -80,6 +83,7 @@ jobs:
                    bash tests/test_clean_install.sh &&
                    bash tests/test_setup_root.sh &&
                    bash tests/test_install.sh &&
+                   bash tests/test_detect_hardware.sh &&
                    bash tests/test_doctor.sh &&
                    bash tests/test_configs.sh &&
                    bash tests/test_shortcuts.sh'

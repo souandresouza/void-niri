@@ -115,6 +115,24 @@ else
     bad "pacotes do perfil minimal fora da lista base:$minimal_bad"
 fi
 
+# 4c) --detect-hardware sem root usa o pré-voo e compara com o manifesto.
+assert_contains "--help documenta --detect-hardware" "$TMP/help.txt" "--detect-hardware"
+HW="$TMP/hw"
+mkdir -p "$HW/sys/bus/pci/devices/0000:01:00.0" "$HW/sys/class/drm" \
+    "$HW/sys/class/power_supply" "$HW/sys/class/dmi/id" "$HW/proc"
+printf '0x1002\n' > "$HW/sys/bus/pci/devices/0000:01:00.0/vendor"
+printf '0x73bf\n' > "$HW/sys/bus/pci/devices/0000:01:00.0/device"
+printf '0x030000\n' > "$HW/sys/bus/pci/devices/0000:01:00.0/class"
+printf 'vendor_id\t: AuthenticAMD\n' > "$HW/proc/cpuinfo"
+printf '3\n' > "$HW/sys/class/dmi/id/chassis_type"
+if VOID_NIRI_HW_ROOT="$HW" sh "$ROOT/install.sh" --detect-hardware > "$TMP/detect.txt" 2>&1; then
+    ok "install.sh --detect-hardware sem root"
+else
+    bad "install.sh --detect-hardware sem root"
+fi
+assert_contains "--detect-hardware mostra GPU" "$TMP/detect.txt" "GPU 1: AMD"
+assert_contains "--detect-hardware compara manifesto" "$TMP/detect.txt" "sugestões foram comparadas com o manifesto informado"
+
 # Manifesto de teste com 3 pacotes.
 PKGS="$TMP/pkgs.txt"
 printf '# pacotes de teste\npkg-a\npkg-b\npkg-c\n' > "$PKGS"
@@ -157,6 +175,8 @@ else
     bad "dry-run com pacotes ausentes"
 fi
 assert_contains "dry-run calcula 2 de 3 ausentes" "$TMP/dry-missing.txt" "instalaria 2 de 3"
+assert_contains "dry-run mostra pré-voo de hardware" "$TMP/dry-missing.txt" "pré-voo de hardware (somente leitura"
+assert_contains "dry-run informa sugestões sem instalar" "$TMP/dry-missing.txt" "sugestões não instalam nada automaticamente"
 assert_contains "dry-run lista pkg-a" "$TMP/dry-missing.txt" "pkg-a"
 assert_contains "dry-run lista pkg-c" "$TMP/dry-missing.txt" "pkg-c"
 assert_not_contains "dry-run não lista pkg-b" "$TMP/dry-missing.txt" "pkg-b"

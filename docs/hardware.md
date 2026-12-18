@@ -10,6 +10,24 @@ quando necessário.
 
 ## Diagnóstico rápido
 
+Pré-voo automático (somente leitura, funciona sem root e nunca instala nada):
+
+```sh
+sh ./install.sh --detect-hardware      # ou: ./detect-hardware.sh
+# opcional: compara sugestões com o manifesto de um perfil
+./detect-hardware.sh --manifest profiles/minimal/packages.txt
+# ou: sh ./install.sh --detect-hardware --profile minimal
+```
+
+Ele lê `/sys/bus/pci/devices`, `/sys/class/drm`, `/proc/cpuinfo`, bateria e
+DMI, mostra GPU/driver/CPU/formato/saídas conectadas e separa pacotes
+sugeridos já presentes no manifesto dos ausentes. O `install.sh` executa o
+mesmo pré-voo antes de instalar e no `--dry-run`; sugestões de hardware são
+apenas informativas (NVIDIA proprietária, Vulkan, VA-API, firmware etc. não
+são instalados automaticamente).
+
+Comandos manuais complementares:
+
 ```sh
 # Config válida? (o Niri também recarrega o config ao salvar)
 niri validate --config ~/.config/niri/config.kdl

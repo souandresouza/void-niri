@@ -18,7 +18,8 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 - `deploy.sh` — sincroniza repo <-> `~/.config` (com backup, `--dry-run`, `--prune` e `--rollback ID`).
 - `shortcuts.sh` — gera/verifica a seção de atalhos do `README.md` a partir de `.config/niri/config.kdl` (`--write`, `--check`, `--print`).
 - `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, D-Bus da sessão, serviços runit. (`setup-void.sh` é alias de compatibilidade; não ativa autologin por padrão).
-- `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo). `install.sh` valida o manifesto de pacotes, instala só os ausentes, roda o deploy como usuário e aplica ajustes como root (`--all`; há `--dry-run` e `--check-manifest`).
+- `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo). `install.sh` valida o manifesto de pacotes, faz pré-voo de hardware somente leitura, instala só os ausentes, roda o deploy como usuário e aplica ajustes como root (`--all`; há `--dry-run`, `--check-manifest` e `--detect-hardware`).
+- `detect-hardware.sh` — pré-voo somente leitura (GPU/firmware/notebook/saídas) que compara sugestões com o manifesto e nunca instala pacotes.
 - `check.sh` — valida sintaxe dos scripts, ShellCheck, shfmt, dependências, manifesto e documentação/configurações.
 - `doctor.sh` / `validate-configs.sh` — diagnosticam o ambiente e validam configs (Niri, Waybar JSONC/CSS, Rofi, greetd TOML, portais, autostart, scripts e smoke tests), além de atalhos/startups do `config.kdl` e divergências repo x instalado.
 - `lib/validate-configs.py` — biblioteca Python usada por `validate-configs.sh` e `doctor.sh`.
@@ -53,15 +54,20 @@ Alternativa (orquestrador, após revisar):
 
 ```sh
 sh ./install.sh --check-manifest         # valida void_install_pkgs.txt (sem root)
-sudo sh ./install.sh --dry-run --all "$USER"  # mostra o que será feito
+sh ./install.sh --detect-hardware        # pré-voo de GPU/firmware/notebook (sem root)
+sudo sh ./install.sh --dry-run --all "$USER"  # mostra o que será feito (inclui pré-voo)
 sudo sh ./install.sh --all "$USER"       # pacotes ausentes + deploy como usuário + sistema
 ```
 
 O `install.sh` é idempotente: pacotes já instalados são ignorados e o deploy
-sem mudanças não reescreve arquivos nem cria backups. O `setup-root-void.sh`
-é transacional — em caso de erro no meio, restaura arquivos alterados, remove
-os criados na execução e reverte permissões (ex.: `/tmp`), mantendo o backup em
-`/var/backups/void-niri/setup-*`.
+sem mudanças não reescreve arquivos nem cria backups. Antes de instalar (e
+também no `--dry-run`), ele executa `detect-hardware.sh` em modo somente
+leitura, sugere pacotes de driver/firmware conforme a GPU/notebook e compara
+com o manifesto do perfil; **nenhum pacote extra é instalado sem confirmação**
+(instale manualmente os sugeridos ou adicione-os ao manifesto/perfil). O
+`setup-root-void.sh` é transacional — em caso de erro no meio, restaura
+arquivos alterados, remove os criados na execução e reverte permissões
+(ex.: `/tmp`), mantendo o backup em `/var/backups/void-niri/setup-*`.
 
 ### Perfis
 
@@ -85,7 +91,7 @@ Depois faça logoff e entre na sessão **Niri** pelo greetd.
 - Placa de vídeo com driver Mesa/Vulkan/OpenGL funcional; a config do Niri não fixa nomes de saída, então funciona em qualquer layout de monitores (um ou vários).
 - Gerenciador de rede: NetworkManager; áudio: PipeWire (+ pipewire-pulse) com `pulseaudio-utils`.
 - Atalhos e apps padrão assumem os pacotes de `void_install_pkgs.txt`; ausências podem ser verificadas com `./doctor.sh`.
-- Detalhes por GPU (AMD/Intel/NVIDIA), múltiplos monitores, HiDPI e suspensão/retomada: [`docs/hardware.md`](docs/hardware.md).
+- Detalhes por GPU (AMD/Intel/NVIDIA), múltiplos monitores, HiDPI e suspensão/retomada: [`docs/hardware.md`](docs/hardware.md). Use `sh ./install.sh --detect-hardware` para um pré-voo somente leitura do hardware atual.
 - Problemas comuns: veja [`docs/troubleshooting.md`](docs/troubleshooting.md).
 
 ## Atalhos (Niri)
@@ -316,12 +322,13 @@ backup.
 ├── etc/                    # configs de sistema (referência)
 ├── lib/                    # biblioteca de validação de configs (Python + integração shell)
 ├── profiles/               # perfis de instalação (minimal, desktop, development)
-├── tests/                  # testes automatizados (deploy, clean install, setup-root, install, doctor, configs, shortcuts)
+├── tests/                  # testes automatizados (deploy, clean install, setup-root, install, detect-hardware, doctor, configs, shortcuts)
 ├── screenshots/            # capturas do ambiente
 ├── deploy.sh
 ├── setup-root-void.sh
 ├── install.sh
 ├── bootstrap.sh
+├── detect-hardware.sh
 ├── shortcuts.sh
 ├── validate-configs.sh
 ├── check.sh
@@ -351,7 +358,8 @@ Testes:
 bash tests/test_deploy.sh         # --dry-run, --prune, backups e --rollback (push/pull)
 bash tests/test_clean_install.sh  # instalação em HOME/XDG vazios + idempotência
 bash tests/test_setup_root.sh     # rollback transacional + idempotência do setup-root
-bash tests/test_install.sh        # manifesto, seletor de pacotes, dry-run (root opcional)
+bash tests/test_install.sh        # manifesto, seletor de pacotes, dry-run e pré-voo de hardware (root opcional)
+bash tests/test_detect_hardware.sh # detecção de GPU/notebook/saídas com /sys e /proc sintéticos
 bash tests/test_doctor.sh         # diagnóstico em HOME/raiz simulados
 bash tests/test_configs.sh        # validação de configs válidas/inválidas (Waybar/Rofi/greetd/portais/scripts)
 bash tests/test_shortcuts.sh      # geração/verificação de atalhos do README
@@ -360,7 +368,7 @@ bash tests/test_shortcuts.sh      # geração/verificação de atalhos do README
 CI (`.github/workflows/ci.yml`), em push/PR:
 
 - **lint** — sintaxe + ShellCheck (todos os scripts) + shfmt + manifest de dependências + docs/configs;
-- **tests** — os sete testes acima em Ubuntu;
+- **tests** — os oito testes acima em Ubuntu;
 - **clean-install** — os mesmos testes dentro de um container Void Linux (`ghcr.io/void-linux/void-glibc-full`), incluindo os testes privilegiados do `install.sh`.
 
 ## Diagnóstico
