@@ -1,0 +1,4 @@
+# Componentes aplicados por padrão: pacotes, deploy e ajustes de sistema.
+pkgs
+deploy
+system

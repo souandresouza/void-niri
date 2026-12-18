@@ -1,0 +1,4 @@
+# Perfil desenvolvimento: ambiente desktop completo + ferramentas de dev.
+pkgs
+deploy
+system

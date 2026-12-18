@@ -33,7 +33,7 @@ jobs:
         run: ./check.sh --shellcheck --shfmt --deps-manifest
 
   tests:
-    name: Testes (deploy)
+    name: Testes (deploy + setup-root + install + doctor)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -42,11 +42,20 @@ jobs:
       - name: Install rsync
         run: sudo apt-get update && sudo apt-get install -y rsync
 
-      - name: Testes de --prune / --dry-run
+      - name: Testes de --prune / --dry-run / backups
         run: bash tests/test_deploy.sh
 
       - name: Teste de instalação em ambiente limpo
         run: bash tests/test_clean_install.sh
+
+      - name: Teste de rollback/idempotência do setup-root
+        run: bash tests/test_setup_root.sh
+
+      - name: Teste do install.sh (manifesto, seletor de pacotes, dry-run)
+        run: bash tests/test_install.sh
+
+      - name: Teste do doctor.sh
+        run: bash tests/test_doctor.sh
 
   clean-install:
     name: Instalação limpa (Void)
@@ -60,4 +69,9 @@ jobs:
           docker run --rm \
             -v "$PWD:/src" -w /src \
             ghcr.io/void-linux/void-glibc-full:latest \
-            sh -c 'xbps-install -Sy bash rsync && bash tests/test_deploy.sh && bash tests/test_clean_install.sh'
+            sh -c 'xbps-install -Sy bash rsync findutils gawk grep sed diffutils coreutils &&
+                   bash tests/test_deploy.sh &&
+                   bash tests/test_clean_install.sh &&
+                   bash tests/test_setup_root.sh &&
+                   bash tests/test_install.sh &&
+                   bash tests/test_doctor.sh'

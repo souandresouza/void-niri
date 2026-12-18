@@ -1,0 +1,4 @@
+# Perfil desktop completo: usa void_install_pkgs.txt (lista base do projeto).
+pkgs
+deploy
+system

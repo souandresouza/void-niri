@@ -102,6 +102,70 @@ if [[ "$CHECK_MANIFEST" -eq 1 ]]; then
                 FAILED=1
             fi
         done < "$manifest"
+
+        if [[ -d "$REPO_DIR/profiles" ]]; then
+            printf 'Perfis de instalação (profiles/):\n'
+            for pdir in "$REPO_DIR"/profiles/*/; do
+                [[ -d "$pdir" ]] || continue
+                pname="$(basename "${pdir%/}")"
+                profile_ok=1
+                for pfile in "$pdir/packages.txt" "$pdir/extra-packages.txt"; do
+                    [[ -f "$pfile" ]] || continue
+                    pfile_base="$(basename "$pfile")"
+                    pkg_count=0
+                    line_no=0
+                    while IFS= read -r line || [[ -n "$line" ]]; do
+                        line_no=$((line_no + 1))
+                        line="${line%$'\r'}"
+                        trimmed="$(printf '%s' "$line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+                        [[ -z "$trimmed" || "$trimmed" == \#* ]] && continue
+                        if [[ ! "$trimmed" =~ ^[A-Za-z0-9][A-Za-z0-9+._-]*$ ]]; then
+                            printf '  ERRO (%s/%s linha %d): pacote inválido: %s\n' \
+                                "$pname" "$pfile_base" "$line_no" "$trimmed"
+                            FAILED=1
+                            profile_ok=0
+                            continue
+                        fi
+                        pkg_count=$((pkg_count + 1))
+                        if [[ "$pfile_base" == "packages.txt" ]] && ! grep -qxF "$trimmed" "$pkgs"; then
+                            printf '  ERRO (%s/%s): %s ausente em void_install_pkgs.txt\n' \
+                                "$pname" "$pfile_base" "$trimmed"
+                            FAILED=1
+                            profile_ok=0
+                        fi
+                    done < "$pfile"
+                    if [[ "$pkg_count" -eq 0 ]]; then
+                        printf '  ERRO (%s/%s): manifesto de perfil vazio\n' "$pname" "$pfile_base"
+                        FAILED=1
+                        profile_ok=0
+                    fi
+                done
+                if [[ -f "$pdir/components.txt" ]]; then
+                    comp_count=0
+                    while IFS= read -r comp_line || [[ -n "$comp_line" ]]; do
+                        comp_line="${comp_line%$'\r'}"
+                        comp="$(printf '%s' "$comp_line" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//' -e 's/[[:space:]]//g')"
+                        [[ -z "$comp" || "$comp" == \#* ]] && continue
+                        case "$comp" in
+                            pkgs | deploy | system) comp_count=$((comp_count + 1)) ;;
+                            *)
+                                printf '  ERRO (%s/components.txt): componente inválido: %s\n' "$pname" "$comp"
+                                FAILED=1
+                                profile_ok=0
+                                ;;
+                        esac
+                    done < "$pdir/components.txt"
+                    if [[ "$comp_count" -eq 0 ]]; then
+                        printf '  ERRO (%s/components.txt): nenhum componente válido\n' "$pname"
+                        FAILED=1
+                        profile_ok=0
+                    fi
+                fi
+                if [[ "$profile_ok" -eq 1 ]]; then
+                    printf '  ok       perfil %s\n' "$pname"
+                fi
+            done
+        fi
     fi
 fi
 

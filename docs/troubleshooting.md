@@ -118,6 +118,14 @@ portal (`~/.config/scripts/record.sh --gpu`).
 
 ## Diagnóstico rápido
 
+Primeiro rode o diagnóstico automatizado (fora da sessão ou dentro dela):
+
+```sh
+./doctor.sh
+```
+
+Checks manuais:
+
 ```sh
 niri validate --config ~/.config/niri/config.kdl   # config ok?
 niri msg outputs                                    # monitores vistos

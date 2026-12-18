@@ -1,0 +1,4 @@
+# Pacotes adicionais do perfil development (somados a void_install_pkgs.txt).
+gdb
+tmux
+nodejs

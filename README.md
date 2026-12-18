@@ -17,8 +17,9 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 - `etc/` — configs de sistema de referência (greetd, portals do Niri).
 - `deploy.sh` — sincroniza repo <-> `~/.config` (com backup).
 - `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, D-Bus da sessão, serviços runit. (`setup-void.sh` é alias de compatibilidade; não ativa autologin por padrão).
-- `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo). `install.sh` pode instalar pacotes, aplicar deploy e ajustes de sistema (`--all`).
-- `check.sh` — valida sintaxe dos scripts e dependências.
+- `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo). `install.sh` valida o manifesto de pacotes, instala só os ausentes, roda o deploy como usuário e aplica ajustes como root (`--all`; há `--dry-run` e `--check-manifest`).
+- `check.sh` — valida sintaxe dos scripts, ShellCheck, shfmt e dependências.
+- `doctor.sh` — diagnostica o ambiente (comandos, config Niri, serviços runit, D-Bus, PipeWire, portals, atalhos e divergências repo x instalado).
 - `void_install_pkgs.txt` / `void_install_guide.md` — pacotes e guia de instalação (XBPS).
 
 ## Instalação rápida
@@ -44,9 +45,43 @@ sudo xbps-install -S git rsync niri xwayland-satellite Waybar rofi mako swaylock
 sudo ./setup-root-void.sh "$USER"
 ```
 
-Alternativa (orquestrador, após revisar): `sudo sh ./install.sh --all $USER` (pkgs + deploy + ajustes de sistema).
+Alternativa (orquestrador, após revisar):
+
+```sh
+sh ./install.sh --check-manifest         # valida void_install_pkgs.txt (sem root)
+sudo sh ./install.sh --dry-run --all "$USER"  # mostra o que será feito
+sudo sh ./install.sh --all "$USER"       # pacotes ausentes + deploy como usuário + sistema
+```
+
+O `install.sh` é idempotente: pacotes já instalados são ignorados e o deploy
+sem mudanças não reescreve arquivos nem cria backups. O `setup-root-void.sh`
+é transacional — em caso de erro no meio, restaura arquivos alterados, remove
+os criados na execução e reverte permissões (ex.: `/tmp`), mantendo o backup em
+`/var/backups/void-niri/setup-*`.
+
+### Perfis
+
+```sh
+sh ./install.sh --list-profiles
+sudo sh ./install.sh --profile minimal        # só o essencial da sessão Niri
+sudo sh ./install.sh --profile desktop        # lista completa (void_install_pkgs.txt)
+sudo sh ./install.sh --profile development    # desktop + extras de dev
+```
+
+Cada perfil em `profiles/<nome>/` pode ter `packages.txt` (substitui a lista
+base), `extra-packages.txt` (soma à base) e `components.txt` (`pkgs`, `deploy`,
+`system`). Detalhes em [`profiles/README.md`](profiles/README.md).
 
 Depois faça logoff e entre na sessão **Niri** pelo greetd.
+
+## Requisitos e compatibilidade
+
+- Void Linux (glibc) com runit; xbps para pacotes.
+- Sessão Wayland via Niri (greetd/tuigreet opcional — pode iniciar pelo tty com `dbus-run-session -- niri --session`).
+- Placa de vídeo com driver Mesa/Vulkan/OpenGL funcional; a config do Niri não fixa nomes de saída, então funciona em qualquer layout de monitores (um ou vários).
+- Gerenciador de rede: NetworkManager; áudio: PipeWire (+ pipewire-pulse) com `pulseaudio-utils`.
+- Atalhos e apps padrão assumem os pacotes de `void_install_pkgs.txt`; ausências podem ser verificadas com `./doctor.sh`.
+- Problemas comuns: veja [`docs/troubleshooting.md`](docs/troubleshooting.md).
 
 ## Atalhos principais (Niri)
 
@@ -112,8 +147,15 @@ Restaure apenas o que precisar (o backup guarda o estado anterior dos itens subs
 │   ├── waybar/ rofi/ mako/ swaylock/ swayidle/ kitty/ ...
 │   └── wallpapers/
 ├── etc/                    # configs de sistema (referência)
+├── profiles/               # perfis de instalação (minimal, desktop, development)
+├── tests/                  # testes automatizados (deploy, clean install, setup-root, install, doctor)
+├── screenshots/            # capturas do ambiente
 ├── deploy.sh
 ├── setup-root-void.sh
+├── install.sh
+├── bootstrap.sh
+├── check.sh
+├── doctor.sh
 └── void_install_pkgs.txt
 ```
 
@@ -134,15 +176,26 @@ Manifesto de dependências: `tests/deps-manifest.tsv` (comando → pacote XBPS �
 Testes:
 
 ```sh
-bash tests/test_deploy.sh         # --dry-run, --prune, backups no push/pull
-bash tests/test_clean_install.sh  # instalação em HOME/XDG vazios
+bash tests/test_deploy.sh         # --dry-run, --prune, backups (push/pull)
+bash tests/test_clean_install.sh  # instalação em HOME/XDG vazios + idempotência
+bash tests/test_setup_root.sh     # rollback transacional + idempotência do setup-root
+bash tests/test_install.sh        # manifesto, seletor de pacotes, dry-run (root opcional)
+bash tests/test_doctor.sh         # diagnóstico em HOME/raiz simulados
 ```
 
 CI (`.github/workflows/ci.yml`), em push/PR:
 
 - **lint** — sintaxe + ShellCheck (todos os scripts) + shfmt + manifest de dependências;
-- **tests** — `test_deploy.sh` e `test_clean_install.sh`;
-- **clean-install** — os mesmos testes dentro de um container Void Linux (`ghcr.io/void-linux/void-glibc-full`).
+- **tests** — os cinco testes acima em Ubuntu;
+- **clean-install** — os mesmos testes dentro de um container Void Linux (`ghcr.io/void-linux/void-glibc-full`), incluindo os testes privilegiados do `install.sh`.
+
+## Diagnóstico
+
+```sh
+./doctor.sh
+```
+
+Verifica comandos obrigatórios (`tests/deps-manifest.tsv`), validade da config do Niri, serviços runit habilitados/ativos, D-Bus de sessão, PipeWire, portal configurado, executáveis referenciados nos atalhos (`spawn`/`spawn-sh`) e divergências entre o repositório e os arquivos instalados. Retorna `1` se houver erros (avisos não falham).
 
 
 ## Licença
