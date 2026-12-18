@@ -100,6 +100,12 @@ backup_root="$HOME_DIR/.cache/void-niri/backups"
 if [[ -n "$(find "$backup_root" -type f -print -quit)" ]]; then ok "prune push creates backups"; else bad "prune push creates backups"; fi
 # removed extra.txt should be backed up by rsync --backup --delete
 if [[ -n "$(find "$backup_root" -type f -name 'extra.txt' -print -quit)" ]]; then ok "prune push backs up removed file"; else bad "prune push backs up removed file"; fi
+bak_cfg="$(find "$backup_root" -type f -path '*/niri/config.kdl' -print -quit)"
+if [[ -n "$bak_cfg" && "$(cat "$bak_cfg")" == "live-config-version-longer" ]]; then
+    ok "prune push backup preserves old config"
+else
+    bad "prune push backup preserves old config"
+fi
 
 # 4) --dry-run --prune push: reports but does not delete
 make_fixture
@@ -118,6 +124,12 @@ assert_eq "pull updates repo config" "$(cat "$REPO/.config/niri/config.kdl")" "l
 assert_eq "pull updates repo bashrc" "$(cat "$REPO/.bashrc")" "live-bash-version-longer"
 backup_root="$HOME_DIR/.cache/void-niri/backups"
 if [[ -n "$(find "$backup_root" -path '*/repo/*' -type f -print -quit)" ]]; then ok "pull creates repo backups"; else bad "pull creates repo backups"; fi
+bak_pull="$(find "$backup_root" -type f -path '*/repo/niri/config.kdl' -print -quit)"
+if [[ -n "$bak_pull" && "$(cat "$bak_pull")" == "repo-config-v1" ]]; then
+    ok "pull backup preserves old repo config"
+else
+    bad "pull backup preserves old repo config"
+fi
 
 # 6) --prune is rejected with --pull
 make_fixture

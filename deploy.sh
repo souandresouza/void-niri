@@ -109,9 +109,10 @@ command -v rsync > /dev/null 2>&1 || err "rsync não encontrado (instale com: su
 
 BACKUP_ROOT="$CACHE_DIR/backups/$(date +%Y%m%d-%H%M%S)-$$"
 
+# Backups são criados sob demanda (rsync --backup-dir / mkdir no ramo de cópia),
+# para que um deploy sem alterações não crie diretórios vazios.
 prepare_backup_dir() {
-    [[ "$DRY_RUN" -eq 1 ]] && return
-    mkdir -p "$BACKUP_ROOT"
+    return 0
 }
 
 push_target() {
@@ -172,6 +173,10 @@ pull_target() {
     # Só o wallpaper padrão é versionado; os demais são pessoais.
     if [[ "$name" == "wallpapers" ]]; then
         if [[ -f "$src/default-dark.png" ]]; then
+            if [[ "$DRY_RUN" -eq 0 && -f "$dst/default-dark.png" ]] &&
+                cmp -s -- "$src/default-dark.png" "$dst/default-dark.png"; then
+                return 0
+            fi
             if [[ "$DRY_RUN" -eq 1 ]]; then
                 log "Copiaria $src/default-dark.png -> $dst/default-dark.png"
             else
@@ -253,6 +258,10 @@ pull_home_file() {
         return
     }
 
+    if [[ "$DRY_RUN" -eq 0 && -f "$dst" ]] && cmp -s -- "$src" "$dst"; then
+        return 0
+    fi
+
     if [[ "$DRY_RUN" -eq 1 ]]; then
         log "Copiaria $src -> $dst"
     else
@@ -273,6 +282,10 @@ pull_config_file() {
         warn "Arquivo não encontrado, ignorando: $src"
         return
     }
+
+    if [[ "$DRY_RUN" -eq 0 && -f "$dst" ]] && cmp -s -- "$src" "$dst"; then
+        return 0
+    fi
 
     if [[ "$DRY_RUN" -eq 1 ]]; then
         log "Copiaria $src -> $dst"
@@ -308,6 +321,10 @@ push_config_file() {
         log "Symlink removido: $dst (guardado em $BACKUP_ROOT/config/)"
     fi
 
+    if [[ "$DRY_RUN" -eq 0 && -f "$dst" ]] && cmp -s -- "$src" "$dst"; then
+        return 0
+    fi
+
     if [[ "$DRY_RUN" -eq 1 ]]; then
         log "Copiaria $src -> $dst"
         return
@@ -340,6 +357,10 @@ push_home_file() {
         mkdir -p "$BACKUP_ROOT/home"
         mv "$dst" "$BACKUP_ROOT/home/${name}.symlink"
         log "Symlink removido: $dst (guardado em $BACKUP_ROOT/home/)"
+    fi
+
+    if [[ "$DRY_RUN" -eq 0 && -f "$dst" ]] && cmp -s -- "$src" "$dst"; then
+        return 0
     fi
 
     if [[ "$DRY_RUN" -eq 1 ]]; then

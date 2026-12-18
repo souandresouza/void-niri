@@ -67,13 +67,37 @@ assert_exists "default waybar semeado" "$CONFIG/waybar/colors-waybar.css"
 assert_exists "default mako semeado" "$CONFIG/mako/config"
 assert_exists "default swaylock semeado" "$CONFIG/swaylock/config"
 
-# 2) Segundo deploy é idempotente e gera backup do que já existia.
-run_deploy > /dev/null 2>&1 || bad "segundo deploy"
+# 2) Segundo deploy sem mudanças é idempotente: não altera arquivos nem cria backups.
 backups="$CACHE/void-niri/backups"
-if [[ -n "$(find "$backups" -type f -print -quit 2> /dev/null)" ]]; then
-    ok "segundo deploy gera backup"
+run_deploy > /dev/null 2>&1 || bad "segundo deploy"
+snap_before="$(find "$CONFIG" "$HOME_DIR/.bashrc" -printf '%p|%y|%m|%s|%T@\n' 2> /dev/null | sort)"
+run_deploy > /dev/null 2>&1 || bad "terceiro deploy"
+snap_after="$(find "$CONFIG" "$HOME_DIR/.bashrc" -printf '%p|%y|%m|%s|%T@\n' 2> /dev/null | sort)"
+if [[ "$snap_before" == "$snap_after" ]]; then
+    ok "deploy repetido é idempotente (sem alterações)"
 else
-    bad "segundo deploy gera backup"
+    bad "deploy repetido é idempotente (sem alterações)"
+fi
+if [[ -z "$(find "$backups" -type f -print -quit 2> /dev/null)" ]]; then
+    ok "deploy sem mudanças não cria backups"
+else
+    bad "deploy sem mudanças não cria backups"
+fi
+
+# 3) Mudança local gera backup com o conteúdo antigo e é sobrescrita pelo repo.
+printf '\n# alteracao-local\n' >> "$CONFIG/niri/config.kdl"
+run_deploy > /dev/null 2>&1 || bad "deploy com mudança local"
+if [[ "$(tail -1 "$CONFIG/niri/config.kdl")" != "# alteracao-local" ]] &&
+    ! grep -q 'alteracao-local' "$CONFIG/niri/config.kdl"; then
+    ok "deploy sobrescreve alteração local"
+else
+    bad "deploy sobrescreve alteração local"
+fi
+bak="$(find "$backups" -type f -path '*/niri/config.kdl' -print -quit 2> /dev/null)"
+if [[ -n "$bak" ]] && grep -q 'alteracao-local' "$bak"; then
+    ok "backup preserva conteúdo anterior"
+else
+    bad "backup preserva conteúdo anterior"
 fi
 
 # 3) --prune remove arquivo que não existe no repo.
