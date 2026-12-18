@@ -29,11 +29,11 @@ jobs:
           shellcheck --version | head -2
           shfmt --version
 
-      - name: Syntax, ShellCheck, shfmt e manifest
-        run: ./check.sh --shellcheck --shfmt --deps-manifest
+      - name: Syntax, ShellCheck, shfmt, manifest, docs e configs
+        run: ./check.sh --shellcheck --shfmt --deps-manifest --docs --configs
 
   tests:
-    name: Testes (deploy + setup-root + install + doctor)
+    name: Testes (deploy + setup-root + install + doctor + configs + shortcuts)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -42,7 +42,7 @@ jobs:
       - name: Install rsync
         run: sudo apt-get update && sudo apt-get install -y rsync
 
-      - name: Testes de --prune / --dry-run / backups
+      - name: Testes de --prune / --dry-run / backups / rollback
         run: bash tests/test_deploy.sh
 
       - name: Teste de instalação em ambiente limpo
@@ -57,6 +57,12 @@ jobs:
       - name: Teste do doctor.sh
         run: bash tests/test_doctor.sh
 
+      - name: Testes de validação de configs
+        run: bash tests/test_configs.sh
+
+      - name: Testes da documentação de atalhos
+        run: bash tests/test_shortcuts.sh
+
   clean-install:
     name: Instalação limpa (Void)
     runs-on: ubuntu-latest
@@ -69,9 +75,11 @@ jobs:
           docker run --rm \
             -v "$PWD:/src" -w /src \
             ghcr.io/void-linux/void-glibc-full:latest \
-            sh -c 'xbps-install -Sy bash rsync findutils gawk grep sed diffutils coreutils &&
+            sh -c 'xbps-install -Sy bash rsync findutils gawk grep sed diffutils coreutils python3 &&
                    bash tests/test_deploy.sh &&
                    bash tests/test_clean_install.sh &&
                    bash tests/test_setup_root.sh &&
                    bash tests/test_install.sh &&
-                   bash tests/test_doctor.sh'
+                   bash tests/test_doctor.sh &&
+                   bash tests/test_configs.sh &&
+                   bash tests/test_shortcuts.sh'

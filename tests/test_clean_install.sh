@@ -71,17 +71,19 @@ assert_exists "default swaylock semeado" "$CONFIG/swaylock/config"
 backups="$CACHE/void-niri/backups"
 run_deploy > /dev/null 2>&1 || bad "segundo deploy"
 snap_before="$(find "$CONFIG" "$HOME_DIR/.bashrc" -printf '%p|%y|%m|%s|%T@\n' 2> /dev/null | sort)"
+bak_snap_before="$(find "$backups" -printf '%p|%y|%s|%T@\n' 2> /dev/null | sort)"
 run_deploy > /dev/null 2>&1 || bad "terceiro deploy"
 snap_after="$(find "$CONFIG" "$HOME_DIR/.bashrc" -printf '%p|%y|%m|%s|%T@\n' 2> /dev/null | sort)"
+bak_snap_after="$(find "$backups" -printf '%p|%y|%s|%T@\n' 2> /dev/null | sort)"
 if [[ "$snap_before" == "$snap_after" ]]; then
     ok "deploy repetido é idempotente (sem alterações)"
 else
     bad "deploy repetido é idempotente (sem alterações)"
 fi
-if [[ -z "$(find "$backups" -type f -print -quit 2> /dev/null)" ]]; then
-    ok "deploy sem mudanças não cria backups"
+if [[ "$bak_snap_before" == "$bak_snap_after" ]]; then
+    ok "deploy sem mudanças não cria novos backups"
 else
-    bad "deploy sem mudanças não cria backups"
+    bad "deploy sem mudanças não cria novos backups"
 fi
 
 # 3) Mudança local gera backup com o conteúdo antigo e é sobrescrita pelo repo.

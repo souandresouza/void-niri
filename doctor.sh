@@ -8,9 +8,10 @@
 #   ./doctor.sh --help     Ajuda
 #
 # Verifica: comandos obrigatórios (tests/deps-manifest.tsv), config do Niri
-# (niri validate), serviços runit habilitados/ativos, D-Bus de sessão,
-# PipeWire (pactl info), portal configurado, executáveis usados em spawns do
-# config.kdl e sincronização repo x ambiente instalado.
+# (niri validate + estrutura + spawns), configurações da Waybar/Rofi/greetd/
+# portais/autostart, sintaxe dos scripts e smoke tests (--help), comandos
+# críticos, serviços runit habilitados/ativos, D-Bus de sessão, PipeWire,
+# portal configurado e sincronização repo x ambiente instalado.
 #
 # Código de saída: 0 se nenhum ERRO (avisos são permitidos); 1 caso contrário.
 #
@@ -138,56 +139,16 @@ else
     fail "portal do Niri ausente: $PORTAL_CONF (rode sudo ./setup-root-void.sh)"
 fi
 
-# 6. Executáveis referenciados por spawn/spawn-sh no config.kdl.
-if [[ -f "$NIRI_CONFIG" ]]; then
-    SPAWNS="$TMP_DIR/spawns"
-    awk '
-        {
-            line = $0
-            if (line ~ /^[[:space:]]*\/\//) next
-            if (match(line, /spawn(-sh)?(-at-startup)?[[:space:]]+"/)) {
-                rest = substr(line, RSTART + RLENGTH)
-                if (match(rest, /^[^"]+/)) print substr(rest, 1, RLENGTH)
-            }
-        }
-    ' "$NIRI_CONFIG" > "$SPAWNS"
-
-    SEEN="$TMP_DIR/seen"
-    : > "$SEEN"
-    spawn_checked=0
-    while IFS= read -r raw; do
-        [[ -n "$raw" ]] || continue
-        first="${raw%% *}"
-        # shellcheck disable=SC2088  # '~/' é prefixo literal do config.kdl
-        tilde_prefix='~/'
-        if [[ "$first" == "$tilde_prefix"* ]]; then
-            first="$HOME/${first#"$tilde_prefix"}"
-        fi
-        if grep -qxF -- "$first" "$SEEN"; then
-            continue
-        fi
-        printf '%s\n' "$first" >> "$SEEN"
-        spawn_checked=$((spawn_checked + 1))
-
-        case "$first" in
-            /*)
-                if [[ -x "$first" ]]; then
-                    :
-                elif [[ "$first" == "$HOME/.config/"* ]]; then
-                    fail "atalho aponta para script ausente/não executável: $first"
-                else
-                    warn "atalho aponta para executável ausente: $first"
-                fi
-                ;;
-            *)
-                if ! command -v "$first" > /dev/null 2>&1; then
-                    warn "comando de atalho ausente no PATH: $first"
-                fi
-                ;;
-        esac
-    done < "$SPAWNS"
-    ok "atalhos verificados: $spawn_checked comandos/scripts"
-fi
+# 6. Validação ampliada de configurações, scripts e comandos críticos.
+#    Inclui Waybar JSONC/CSS, Rofi, greetd, portais, autostart, spawns/startups
+#    do config.kdl (análise shell mais robusta), sintaxe e smoke tests.
+VCFG_CONFIG_DIR="$CONFIG_DIR"
+VCFG_ETC_DIR="$(rpath /etc)"
+VCFG_HOME="$HOME"
+VCFG_PY="$REPO_DIR/lib/validate-configs.py"
+# shellcheck source=lib/validate-configs.sh
+source "$REPO_DIR/lib/validate-configs.sh"
+validate_configs || true
 
 # 7. Divergência entre repositório e ambiente instalado (amostra principal).
 drift_found=0

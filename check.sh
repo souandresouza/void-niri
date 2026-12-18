@@ -9,6 +9,8 @@
 #   ./check.sh --shfmt          Verifica formatação de todos os scripts (shfmt -d)
 #   ./check.sh --deps           Verifica comandos usados pelo ambiente
 #   ./check.sh --deps-manifest  Valida manifest de dependências x pacotes XBPS
+#   ./check.sh --docs           Verifica atalhos do README x config.kdl
+#   ./check.sh --configs        Valida configs de apps e smoke tests dos scripts
 #   ./check.sh --all            Tudo acima
 
 set -u
@@ -19,6 +21,8 @@ USE_SHELLCHECK=0
 CHECK_SH_FMT=0
 CHECK_DEPS=0
 CHECK_MANIFEST=0
+CHECK_DOCS=0
+CHECK_CONFIGS=0
 
 while (($#)); do
     case "$1" in
@@ -26,14 +30,18 @@ while (($#)); do
         --shfmt) CHECK_SH_FMT=1 ;;
         --deps) CHECK_DEPS=1 ;;
         --deps-manifest) CHECK_MANIFEST=1 ;;
+        --docs) CHECK_DOCS=1 ;;
+        --configs) CHECK_CONFIGS=1 ;;
         --all)
             USE_SHELLCHECK=1
             CHECK_SH_FMT=1
             CHECK_DEPS=1
             CHECK_MANIFEST=1
+            CHECK_DOCS=1
+            CHECK_CONFIGS=1
             ;;
         --help | -h)
-            sed -n '2,14p' "${BASH_SOURCE[0]}" | sed 's/^#//'
+            sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^#//'
             exit 0
             ;;
         *)
@@ -212,6 +220,18 @@ if [[ "$CHECK_SH_FMT" -eq 1 ]]; then
         fi
     else
         printf 'AVISO: shfmt não encontrado; pulando verificação de formatação.\n' >&2
+    fi
+fi
+
+if [[ "$CHECK_DOCS" -eq 1 ]]; then
+    if ! "$REPO_DIR/shortcuts.sh" --check; then
+        FAILED=1
+    fi
+fi
+
+if [[ "$CHECK_CONFIGS" -eq 1 ]]; then
+    if ! "$REPO_DIR/validate-configs.sh"; then
+        FAILED=1
     fi
 fi
 

@@ -2,4 +2,7 @@
 
 Documentação do repositório.
 
-- `troubleshooting.md` — problemas comuns (niri/portals/áudio/waybar) e como diagnosticar.
+- `hardware.md` — compatibilidade de hardware (AMD/Intel/NVIDIA, notebooks,
+  múltiplos monitores, HiDPI e suspensão/retomada).
+- `troubleshooting.md` — problemas comuns (niri/portais/áudio/waybar) e como
+  diagnosticar.

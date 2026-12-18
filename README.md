@@ -15,11 +15,15 @@ Setup pessoal de **Void Linux + Niri** (Wayland) — dotfiles e scripts para rep
 - `.config/wallpapers/` — wallpapers versionados (padrão).
 - `defaults/` — temas/cores fallback semeados pelo deploy quando não há paleta gerada (inclui mako/waybar/rofi/kitty/swaylock/zathura/cava).
 - `etc/` — configs de sistema de referência (greetd, portals do Niri).
-- `deploy.sh` — sincroniza repo <-> `~/.config` (com backup).
+- `deploy.sh` — sincroniza repo <-> `~/.config` (com backup, `--dry-run`, `--prune` e `--rollback ID`).
+- `shortcuts.sh` — gera/verifica a seção de atalhos do `README.md` a partir de `.config/niri/config.kdl` (`--write`, `--check`, `--print`).
 - `setup-root-void.sh` — ajustes de sistema (root): greetd/tuigreet, D-Bus da sessão, serviços runit. (`setup-void.sh` é alias de compatibilidade; não ativa autologin por padrão).
 - `install.sh` / `bootstrap.sh` — orquestradores de instalação (veja nota de segurança abaixo). `install.sh` valida o manifesto de pacotes, instala só os ausentes, roda o deploy como usuário e aplica ajustes como root (`--all`; há `--dry-run` e `--check-manifest`).
-- `check.sh` — valida sintaxe dos scripts, ShellCheck, shfmt e dependências.
-- `doctor.sh` — diagnostica o ambiente (comandos, config Niri, serviços runit, D-Bus, PipeWire, portals, atalhos e divergências repo x instalado).
+- `check.sh` — valida sintaxe dos scripts, ShellCheck, shfmt, dependências, manifesto e documentação/configurações.
+- `doctor.sh` / `validate-configs.sh` — diagnosticam o ambiente e validam configs (Niri, Waybar JSONC/CSS, Rofi, greetd TOML, portais, autostart, scripts e smoke tests), além de atalhos/startups do `config.kdl` e divergências repo x instalado.
+- `lib/validate-configs.py` — biblioteca Python usada por `validate-configs.sh` e `doctor.sh`.
+- `docs/hardware.md` — guia de hardware (AMD/Intel/NVIDIA, notebooks, múltiplos monitores, HiDPI, suspensão/retomada).
+- `docs/troubleshooting.md` — problemas comuns e diagnóstico rápido.
 - `void_install_pkgs.txt` / `void_install_guide.md` — pacotes e guia de instalação (XBPS).
 
 ## Instalação rápida
@@ -81,24 +85,177 @@ Depois faça logoff e entre na sessão **Niri** pelo greetd.
 - Placa de vídeo com driver Mesa/Vulkan/OpenGL funcional; a config do Niri não fixa nomes de saída, então funciona em qualquer layout de monitores (um ou vários).
 - Gerenciador de rede: NetworkManager; áudio: PipeWire (+ pipewire-pulse) com `pulseaudio-utils`.
 - Atalhos e apps padrão assumem os pacotes de `void_install_pkgs.txt`; ausências podem ser verificadas com `./doctor.sh`.
+- Detalhes por GPU (AMD/Intel/NVIDIA), múltiplos monitores, HiDPI e suspensão/retomada: [`docs/hardware.md`](docs/hardware.md).
 - Problemas comuns: veja [`docs/troubleshooting.md`](docs/troubleshooting.md).
 
-## Atalhos principais (Niri)
+## Atalhos (Niri)
 
-- `Super+Return` — terminal (`kitty`)
-- `Super+D` — launcher (`rofi`)
-- `Super+B` — navegador (`firefox`)
-- `Super+E` — arquivos (`thunar`)
-- `Super+Q` — fechar janela
-- `Super+F` — maximizar coluna / `Super+Shift+F` — fullscreen
-- `Super+1..9` — workspaces
-- `Alt+Z` — scratchpad (toggle)
-- `Super+W` / `Super+Shift+W` — escolher wallpaper / aleatório (tema)
-- `Print` / `Shift+Print` / `Ctrl+Print` — screenshot (região / tela / janela)
-- `Super+Shift+E` — menu de saída
-- `Super+Shift+?` — lista de atalhos
+<!-- shortcuts:start -->
+_Gerado automaticamente por `./shortcuts.sh` a partir de `.config/niri/config.kdl`. Não edite esta seção manualmente._
 
-Fonte de verdade: `~/.config/niri/config.kdl` (carrega hot-reload ao salvar).
+`Mod` equivale a `Super` na configuração padrão do Niri. Lista completa de atalhos: `Super+Shift+Slash` (`show-hotkey-overlay`) ou `Super+A`.
+
+### Geral
+
+| Atalho | Ação |
+| --- | --- |
+| `Mod+Shift+Slash` | `show-hotkey-overlay` |
+
+### Apps / lançadores
+
+| Atalho | Ação |
+| --- | --- |
+| `Super+Space` | **Launcher: rofi** — `spawn "rofi" "-show" "drun"` |
+| `Super+Return` | **Terminal: kitty** — `spawn "kitty"` |
+| `Super+E` | **Arquivos: thunar** — `spawn "thunar"` |
+| `Super+B` | `spawn "firefox"` |
+| `Super+T` | `spawn "Telegram"` |
+| `Super+D` | `spawn "blueman-manager"` |
+| `Super+Y` | `spawn "kitty" "--app-id" "yazi" "-e" "yazi"` |
+| `Super+W` | `spawn "kitty" "--app-id" "btop" "-e" "btop"` |
+| `Super+N` | `spawn "kitty" "--app-id" "nmtui" "-e" "nmtui"` |
+| `Super+S` | `spawn "kitty" "--app-id" "tty-clock" "-e" "tty-clock" "-s" "-c" "-D"` |
+| `Super+U` | `spawn "rofi" "-show" "emoji" "-emoji-mode" "insert"` |
+| `Super+A` | **Atalhos (niri)** — `spawn-sh "~/.config/niri/scripts/niri-keys.sh"` |
+| `Super+L` | **Bloquear tela** — `spawn-sh "~/.config/scripts/lock.sh"` |
+| `Super+P` | `spawn-sh "~/.config/scripts/refresh-waybar.sh"` |
+| `Super+H` | `spawn-sh "~/.config/scripts/random-wallpaper.sh"` |
+| `Super+I` | `spawn-sh "~/.config/scripts/images_convert.sh"` |
+| `Super+J` | `spawn-sh "~/.config/scripts/video_frames_extract.sh"` |
+| `Super+K` | `spawn-sh "~/.config/scripts/dnd-toggle.sh"` |
+| `Super+Shift+G` | `spawn-sh "~/.config/scripts/record.sh --gpu"` |
+| `Super+X` | `spawn-sh "~/.config/scripts/android_mirror.sh"` |
+| `Super+C` | `spawn-sh "~/.config/scripts/color_picker.sh -hex"` |
+| `Super+V` | `spawn-sh "~/.config/scripts/clipboard_toggle.sh"` |
+| `Super+Shift+O` | `spawn-sh "~/.config/scripts/osk.sh"` |
+
+### Screenshots (scripts próprios; modo window adaptado para niri)
+
+| Atalho | Ação |
+| --- | --- |
+| `Print` | `spawn-sh "~/.config/niri/scripts/screenshot.sh all"` |
+| `Alt+Print` | `spawn-sh "~/.config/niri/scripts/screenshot.sh monitor"` |
+| `Ctrl+Print` | `spawn-sh "~/.config/niri/scripts/screenshot.sh region"` |
+| `Shift+Print` | `spawn-sh "~/.config/niri/scripts/screenshot.sh annotate"` |
+| `Ctrl+Shift+Print` | `spawn-sh "~/.config/niri/scripts/screenshot.sh window"` |
+| `Super+Print` | `spawn-sh "~/.config/niri/scripts/screenshot.sh ocr"` |
+
+### Sessão / janelas
+
+| Atalho | Ação |
+| --- | --- |
+| `Super+Q` | `close-window` |
+| `Super+M` | `spawn-sh "~/.config/niri/scripts/exit.sh"` |
+| `Super+Shift+Q` | `quit` |
+
+### Foco
+
+| Atalho | Ação |
+| --- | --- |
+| `Alt+Left` | `focus-column-left` |
+| `Alt+Right` | `focus-column-right` |
+| `Alt+Up` | `focus-window-up` |
+| `Alt+Down` | `focus-window-down` |
+| `Shift+Ctrl+Tab` | `focus-window-down-or-column-right` |
+
+### Mover janelas/colunas
+
+| Atalho | Ação |
+| --- | --- |
+| `Ctrl+Alt+Up` | `move-window-up` |
+| `Ctrl+Alt+Down` | `move-window-down` |
+| `Ctrl+Alt+Left` | `move-column-left` |
+| `Ctrl+Alt+Right` | `move-column-right` |
+
+### Estado da janela
+
+| Atalho | Ação |
+| --- | --- |
+| `Alt+Tab` | `toggle-overview` |
+| `Alt+Backslash` | `toggle-window-floating` |
+| `Alt+A` | `maximize-column` |
+| `Super+F` | `fullscreen-window` |
+| `Super+Shift+F` | `maximize-window-to-edges` |
+| `Alt+Z` | `spawn-sh "~/.config/niri/scripts/scratchpad.sh toggle"` |
+
+### Colunas/largura
+
+| Atalho | Ação |
+| --- | --- |
+| `Alt+E` | `set-column-width "100%"` |
+| `Alt+X` | `switch-preset-column-width` |
+| `Alt+Super+Ctrl+Left` | `consume-or-expel-window-left` |
+| `Alt+Super+Ctrl+Right` | `consume-or-expel-window-right` |
+| `Alt+Super+Ctrl+Up` | `consume-window-into-column` |
+| `Alt+Super+Ctrl+Down` | `expel-window-from-column` |
+
+### Workspaces
+
+| Atalho | Ação |
+| --- | --- |
+| `Super+Left` | `focus-workspace-up` |
+| `Super+Right` | `focus-workspace-down` |
+| `Ctrl+Left` | `focus-workspace-up` |
+| `Ctrl+Right` | `focus-workspace-down` |
+| `Ctrl+Super+Left` | `move-column-to-workspace-up` |
+| `Ctrl+Super+Right` | `move-column-to-workspace-down` |
+| `Alt+1` | `focus-workspace 1` |
+| `Alt+2` | `focus-workspace 2` |
+| `Alt+3` | `focus-workspace 3` |
+| `Alt+4` | `focus-workspace 4` |
+| `Alt+5` | `focus-workspace 5` |
+| `Alt+6` | `focus-workspace 6` |
+| `Alt+7` | `focus-workspace 7` |
+| `Alt+8` | `focus-workspace 8` |
+| `Alt+9` | `focus-workspace 9` |
+| `Super+1` | `move-column-to-workspace 1` |
+| `Super+2` | `move-column-to-workspace 2` |
+| `Super+3` | `move-column-to-workspace 3` |
+| `Super+4` | `move-column-to-workspace 4` |
+| `Super+5` | `move-column-to-workspace 5` |
+| `Super+6` | `move-column-to-workspace 6` |
+| `Super+7` | `move-column-to-workspace 7` |
+| `Super+8` | `move-column-to-workspace 8` |
+| `Super+9` | `move-column-to-workspace 9` |
+
+### Monitores
+
+| Atalho | Ação |
+| --- | --- |
+| `Alt+Shift+Left` | `focus-monitor-left` |
+| `Alt+Shift+Right` | `focus-monitor-right` |
+| `Super+Alt+Left` | `move-column-to-monitor-left` |
+| `Super+Alt+Right` | `move-column-to-monitor-right` |
+
+### Redimensionar
+
+| Atalho | Ação |
+| --- | --- |
+| `Shift+Up` | `set-window-height "-50"` |
+| `Shift+Down` | `set-window-height "+50"` |
+| `Shift+Left` | `set-column-width "-50"` |
+| `Shift+Right` | `set-column-width "+50"` |
+
+### Mídia / brilho (mesmos comandos)
+
+| Atalho | Ação |
+| --- | --- |
+| `Shift+XF86MonBrightnessUp` | `spawn-sh "~/.config/scripts/brightness.sh max"` |
+| `XF86MonBrightnessUp` | `spawn-sh "~/.config/scripts/brightness.sh up"` |
+| `XF86MonBrightnessDown` | `spawn-sh "~/.config/scripts/brightness.sh down"` |
+| `XF86AudioRaiseVolume` | `spawn-sh "wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+"` |
+| `XF86AudioLowerVolume` | `spawn-sh "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"` |
+| `XF86AudioMute` | `spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"` |
+| `XF86AudioMicMute` | `spawn-sh "wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"` |
+| `XF86AudioNext` | `spawn-sh "playerctl next"` |
+| `XF86AudioPrev` | `spawn-sh "playerctl previous"` |
+| `XF86AudioPlay` | `spawn-sh "playerctl play-pause"` |
+<!-- shortcuts:end -->
+
+Fonte de verdade: `~/.config/niri/config.kdl` (hot-reload ao salvar). A seção
+acima é gerada por `./shortcuts.sh --write` e verificada por
+`./shortcuts.sh --check` (também no `./check.sh --docs` e no CI); não edite a
+lista manualmente.
 
 ### Sobre o `tuigreet`
 
@@ -113,21 +270,30 @@ O `setup-root-void.sh` configura o greetd para usar o `tuigreet`, mas **não bai
 ./deploy.sh --prune    # também remove em ~/.config arquivos que saíram do repo
 ```
 
-Backups ficam em `~/.cache/void-niri/backups/<timestamp>/`.
+Backups ficam em `~/.cache/void-niri/backups/<timestamp>-<pid>/`, com
+`manifest.tsv` registrando arquivos/diretórios criados para permitir rollback
+integral da execução.
 
 > **Nota sobre `--prune`:** remove do destino arquivos que não existem mais no repo (exceto `wallpapers`, que nunca é podado). O deploy usa `rsync --backup`, então arquivos substituídos (e também os removidos pelo `--prune`) ficam guardados no backup da execução — ainda assim use `--dry-run` antes para revisar.
 
-### Recuperar backup
+### Recuperar backup / rollback
 
 ```sh
 # listar backups
 ls -la ~/.cache/void-niri/backups/
 
-# restaurar (exemplo): copiar um arquivo/dir de volta para ~/.config
-cp -a ~/.cache/void-niri/backups/<timestamp>/waybar ~/.config/
+# prévia do que será restaurado/removido (não altera nada)
+./deploy.sh --rollback <timestamp-pid> --dry-run
+
+# restaurar de verdade (pede confirmação; --yes evita o prompt)
+./deploy.sh --rollback <timestamp-pid> --yes
 ```
 
-Restaure apenas o que precisar (o backup guarda o estado anterior dos itens substituídos naquela execução).
+O rollback valida o ID e o backup, restaura os arquivos substituídos/removidos
+daquela execução e remove os arquivos/diretórios que foram criados por ela.
+Arquivos não gerenciados (ex.: extras em `~/.config/niri`) são preservados;
+backups antigos sem `manifest.tsv` restauram apenas os arquivos existentes no
+backup.
 
 ## Notas (Niri)
 
@@ -146,14 +312,18 @@ Restaure apenas o que precisar (o backup guarda o estado anterior dos itens subs
 │   ├── scripts/            # scripts compartilhados
 │   ├── waybar/ rofi/ mako/ swaylock/ swayidle/ kitty/ ...
 │   └── wallpapers/
+├── docs/                   # hardware (GPU/monitores/HiDPI/suspensão) e troubleshooting
 ├── etc/                    # configs de sistema (referência)
+├── lib/                    # biblioteca de validação de configs (Python + integração shell)
 ├── profiles/               # perfis de instalação (minimal, desktop, development)
-├── tests/                  # testes automatizados (deploy, clean install, setup-root, install, doctor)
+├── tests/                  # testes automatizados (deploy, clean install, setup-root, install, doctor, configs, shortcuts)
 ├── screenshots/            # capturas do ambiente
 ├── deploy.sh
 ├── setup-root-void.sh
 ├── install.sh
 ├── bootstrap.sh
+├── shortcuts.sh
+├── validate-configs.sh
 ├── check.sh
 ├── doctor.sh
 └── void_install_pkgs.txt
@@ -167,6 +337,8 @@ Restaure apenas o que precisar (o backup guarda o estado anterior dos itens subs
 ./check.sh --shfmt          # verifica formatação (shfmt -d) de todos os scripts
 ./check.sh --deps           # dependências do ambiente (comandos instalados)
 ./check.sh --deps-manifest  # comandos obrigatórios x pacotes em void_install_pkgs.txt
+./check.sh --docs           # atalhos do README sincronizados com config.kdl
+./check.sh --configs        # valida configs (Waybar/Rofi/greetd/portais/scripts) e smoke tests
 ./check.sh --all            # tudo acima
 ```
 
@@ -176,17 +348,19 @@ Manifesto de dependências: `tests/deps-manifest.tsv` (comando → pacote XBPS �
 Testes:
 
 ```sh
-bash tests/test_deploy.sh         # --dry-run, --prune, backups (push/pull)
+bash tests/test_deploy.sh         # --dry-run, --prune, backups e --rollback (push/pull)
 bash tests/test_clean_install.sh  # instalação em HOME/XDG vazios + idempotência
 bash tests/test_setup_root.sh     # rollback transacional + idempotência do setup-root
 bash tests/test_install.sh        # manifesto, seletor de pacotes, dry-run (root opcional)
 bash tests/test_doctor.sh         # diagnóstico em HOME/raiz simulados
+bash tests/test_configs.sh        # validação de configs válidas/inválidas (Waybar/Rofi/greetd/portais/scripts)
+bash tests/test_shortcuts.sh      # geração/verificação de atalhos do README
 ```
 
 CI (`.github/workflows/ci.yml`), em push/PR:
 
-- **lint** — sintaxe + ShellCheck (todos os scripts) + shfmt + manifest de dependências;
-- **tests** — os cinco testes acima em Ubuntu;
+- **lint** — sintaxe + ShellCheck (todos os scripts) + shfmt + manifest de dependências + docs/configs;
+- **tests** — os sete testes acima em Ubuntu;
 - **clean-install** — os mesmos testes dentro de um container Void Linux (`ghcr.io/void-linux/void-glibc-full`), incluindo os testes privilegiados do `install.sh`.
 
 ## Diagnóstico
@@ -195,7 +369,18 @@ CI (`.github/workflows/ci.yml`), em push/PR:
 ./doctor.sh
 ```
 
-Verifica comandos obrigatórios (`tests/deps-manifest.tsv`), validade da config do Niri, serviços runit habilitados/ativos, D-Bus de sessão, PipeWire, portal configurado, executáveis referenciados nos atalhos (`spawn`/`spawn-sh`) e divergências entre o repositório e os arquivos instalados. Retorna `1` se houver erros (avisos não falham).
+Verifica comandos obrigatórios (`tests/deps-manifest.tsv`), config do Niri
+(`niri validate` + estrutura + atalhos/startups), configs da Waybar
+(JSONC/CSS), Rofi (`.rasi` e `rofi -dump-config` quando instalado), greetd
+(TOML e `greetd --check-config` quando instalado), portais do Niri/wlr,
+autostart, sintaxe dos scripts e smoke tests (`--help`), comandos críticos,
+serviços runit habilitados/ativos, D-Bus de sessão, PipeWire, portal
+configurado e divergências entre o repositório e os arquivos instalados.
+Retorna `1` se houver erros (avisos não falham).
+
+`./validate-configs.sh` executa a mesma validação de configs/scripts no
+repositório; use `./validate-configs.sh --installed` para validar o ambiente
+instalado (`~/.config` e `/etc`).
 
 
 ## Licença

@@ -73,7 +73,8 @@ niri msg outputs
 # ou: wlr-randr
 ```
 
-O Niri faz hot-reload do config ao salvar.
+O Niri faz hot-reload do config ao salvar. Guia completo por GPU, múltiplos
+monitores, HiDPI e suspensão/retomada: [`hardware.md`](hardware.md).
 
 ## Teclado numérico não funciona
 
@@ -132,3 +133,8 @@ niri msg outputs                                    # monitores vistos
 pgrep -a pipewire                                   # áudio
 echo "$DBUS_SESSION_BUS_ADDRESS"                    # bus de sessão
 ```
+
+Para validar apenas as configurações e scripts, rode
+`./validate-configs.sh --installed`. Para drivers/firmware, múltiplos
+monitores, HiDPI e problemas ao suspender/retomar, veja
+[`hardware.md`](hardware.md).

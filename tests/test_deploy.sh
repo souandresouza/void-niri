@@ -135,5 +135,75 @@ fi
 make_fixture
 if run_deploy --pull --prune > /tmp/deploy-test-bad.log 2>&1; then bad "--pull --prune rejected"; else ok "--pull --prune rejected"; fi
 
+# 7) --rollback: plano/dry-run, validação e restauração integral (push).
+make_fixture
+printf 'arquivo-novo\n' > "$REPO/.config/niri/new-file.txt"
+mkdir -p "$REPO/.config/niri/newdir"
+printf 'aninhado\n' > "$REPO/.config/niri/newdir/nested.txt"
+run_deploy > /tmp/deploy-test-rb-push.log 2>&1 || bad "push para rollback"
+id="$(find "$HOME_DIR/.cache/void-niri/backups" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | head -n 1)"
+if [[ -n "$id" ]]; then ok "push gera backup identificável"; else bad "push gera backup identificável"; fi
+assert_exists "push cria arquivo novo" "$CONFIG/niri/new-file.txt"
+assert_exists "push cria diretório novo" "$CONFIG/niri/newdir/nested.txt"
+
+out="$(run_deploy --rollback "$id" --dry-run 2>&1)" || bad "--rollback --dry-run sai 0"
+if [[ "$out" == *"removeria arquivo"* && "$out" == *"restauraria"* && "$out" == *"dry-run"* ]]; then
+    ok "--rollback --dry-run mostra plano"
+else
+    bad "--rollback --dry-run mostra plano"
+fi
+assert_exists "dry-run rollback preserva arquivo novo" "$CONFIG/niri/new-file.txt"
+assert_eq "dry-run rollback preserva config atual" "$(cat "$CONFIG/niri/config.kdl")" "repo-config-v1"
+
+if run_deploy --rollback "$id" < /dev/null > /tmp/deploy-test-rb-noyes.log 2>&1; then
+    bad "--rollback sem --yes pede confirmação"
+else
+    ok "--rollback sem --yes pede confirmação"
+fi
+assert_eq "rollback não confirmado não altera config" "$(cat "$CONFIG/niri/config.kdl")" "repo-config-v1"
+
+if run_deploy --rollback "$id" --yes > /tmp/deploy-test-rb-yes.log 2>&1; then
+    ok "--rollback --yes restaura backup"
+else
+    bad "--rollback --yes restaura backup"
+    cat /tmp/deploy-test-rb-yes.log >&2
+fi
+assert_eq "rollback restaura config anterior" "$(cat "$CONFIG/niri/config.kdl")" "live-config-version-longer"
+assert_eq "rollback restaura bashrc anterior" "$(cat "$HOME_DIR/.bashrc")" "live-bash-version-longer"
+assert_eq "rollback restaura mimeapps anterior" "$(cat "$CONFIG/mimeapps.list")" "live-mime-version-longer"
+assert_eq "rollback restaura script anterior" "$(cat "$CONFIG/scripts/tool.sh")" "live-script-version-longer"
+assert_not_exists "rollback remove arquivo novo" "$CONFIG/niri/new-file.txt"
+assert_not_exists "rollback remove aninhado novo" "$CONFIG/niri/newdir/nested.txt"
+assert_not_exists "rollback remove diretório novo vazio" "$CONFIG/niri/newdir"
+assert_exists "rollback preserva arquivo não gerenciado" "$CONFIG/niri/extra.txt"
+
+if run_deploy --rollback nao-existe --yes > /tmp/deploy-test-rb-invalid.log 2>&1; then
+    bad "rollback rejeita ID inexistente"
+else
+    ok "rollback rejeita ID inexistente"
+fi
+if run_deploy --rollback ../fora --yes > /tmp/deploy-test-rb-traversal.log 2>&1; then
+    bad "rollback rejeita path traversal"
+else
+    ok "rollback rejeita path traversal"
+fi
+
+# 8) --rollback de um --pull restaura o repo e remove arquivos novos do repo.
+make_fixture
+run_deploy --pull > /tmp/deploy-test-rb-pull.log 2>&1 || bad "pull para rollback"
+id="$(find "$HOME_DIR/.cache/void-niri/backups" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | head -n 1)"
+if [[ -n "$id" ]]; then ok "pull gera backup identificável"; else bad "pull gera backup identificável"; fi
+assert_eq "pull atualiza repo" "$(cat "$REPO/.config/niri/config.kdl")" "live-config-version-longer"
+assert_exists "pull copia arquivo extra para repo" "$REPO/.config/niri/extra.txt"
+if run_deploy --rollback "$id" --yes > /tmp/deploy-test-rb-pull-yes.log 2>&1; then
+    ok "rollback de pull restaura repo"
+else
+    bad "rollback de pull restaura repo"
+    cat /tmp/deploy-test-rb-pull-yes.log >&2
+fi
+assert_eq "rollback de pull restaura config do repo" "$(cat "$REPO/.config/niri/config.kdl")" "repo-config-v1"
+assert_eq "rollback de pull restaura bashrc do repo" "$(cat "$REPO/.bashrc")" "repo-bash-v1"
+assert_not_exists "rollback de pull remove arquivo criado no repo" "$REPO/.config/niri/extra.txt"
+
 printf '\n==> %d passed, %d failed\n' "$PASS" "$FAIL"
 [[ "$FAIL" -eq 0 ]]
