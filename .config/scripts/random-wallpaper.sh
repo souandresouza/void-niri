@@ -156,7 +156,7 @@ select_wallpaper() {
                 break
             fi
         done
-        if ((! found)); then
+        if ((found == 0)); then
             available+=("$w")
         fi
     done

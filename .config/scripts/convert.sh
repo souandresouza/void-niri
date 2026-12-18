@@ -1422,8 +1422,7 @@ cmd_video() {
 
     CV_VIDEO_TO=$(canon_ext "$CV_VIDEO_TO")
     case "$CV_VIDEO_TO" in
-        mp4 | mkv | webm | mov | avi | m4v | flv | wmv | mpg | mpeg | ts | m2ts | mts | 3gp | 3g2 | ogv | ogx | vob | mxf | gif | divx | f4v | asf | nut)
-            ;;
+        mp4 | mkv | webm | mov | avi | m4v | flv | wmv | mpg | mpeg | ts | m2ts | mts | 3gp | 3g2 | ogv | ogx | vob | mxf | gif | divx | f4v | asf | nut) : ;;
         *) die "Formato de vídeo não suportado: $CV_VIDEO_TO" ;;
     esac
 
